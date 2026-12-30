@@ -54,15 +54,26 @@ internal class QuizAnswerStates(
     val answers: MutableState<Map<Int, Int>>,
     val ruledOut: MutableState<Map<Int, Set<Int>>>,
     val times: MutableState<Map<Int, Int>>,
-    val order: MutableState<List<Int>?>
+    val order: MutableState<List<Int>?>,
+    // 1.2.114: أزمنة جزئية لأسئلة بدأها ولم يجبها بعد.
+    val partialTimes: MutableState<Map<Int, Int>> =
+        mutableStateOf(emptyMap())
 )
 
 @Suppress("LongParameterList") // the session's UI state bundle
 internal class QuizUiStates(
     val timer: MutableState<Int>,
     // ساعة السؤال الحقيقية (ساعة رتيبة، تتوقف بالخلفية):
-    // العرض فوقها، وزمن الحل المسجل يقرأ منها مباشرة.
+    // زمن الحل المسجل يقرأ منها مباشرة، وتقف عند الإجابة فلا
+    // يُنسب زمن قراءة الشرح للسؤال التالي (1.2.114).
     val timerClock: QuestionTimerClock,
+    // 1.2.114: وقت الجلسة التصاعدي الثابت وساعته والسؤال
+    // الفعّال الذي يجري مؤقته الآن (null أثناء قراءة شرح).
+    val sessionTimer: MutableState<Int>,
+    val sessionClock: QuestionTimerClock,
+    val activeQuestion: MutableState<Int?>,
+    val resumed: MutableState<Boolean>,
+    val persistTick: MutableState<Int>,
     val reference: MutableState<Boolean>,
     val restored: MutableState<Boolean>,
     val reset: MutableState<Boolean>,
@@ -89,7 +100,7 @@ internal class QuizDerivedKeys(
 )
 
 internal class QuizDerivedStats(
-    val averageSeconds: Int,
+    val averageSeconds: Int?,
     val accuracyPercent: Int,
     val pacerColor: Color
 )
@@ -104,9 +115,15 @@ internal class QuizSessionState(
     var selectedAnswers by answers.answers
     var ruledOutMap by answers.ruledOut
     var questionTimes by answers.times
+    var questionPartialTimes by answers.partialTimes
     var questionOrder by answers.order
     var activeQuestionTimerSeconds by ui.timer
     val timerClock: QuestionTimerClock = ui.timerClock
+    var sessionTimerSeconds by ui.sessionTimer
+    val sessionClock: QuestionTimerClock = ui.sessionClock
+    var activeQuestionIndex by ui.activeQuestion
+    var isResumed by ui.resumed
+    var persistTick by ui.persistTick
     var showReferenceSheet by ui.reference
     var progressRestored by ui.restored
     var showResetConfirm by ui.reset
@@ -141,8 +158,14 @@ internal fun rememberQuizSessionState(
     val answersState = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(mapOf<Int, Int>()) }
     val ruledOutState = androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(mapOf<Int, Set<Int>>()) }
     val timesState = remember { mutableStateOf(mapOf<Int, Int>()) }
+    val partialTimesState = remember { mutableStateOf(mapOf<Int, Int>()) }
     val timerState = remember { mutableStateOf(0) }
     val timerClock = remember { QuestionTimerClock() }
+    val sessionTimerState = remember { mutableStateOf(0) }
+    val sessionClock = remember { QuestionTimerClock() }
+    val activeQuestionState = remember { mutableStateOf<Int?>(null) }
+    val resumedState = remember { mutableStateOf(true) }
+    val persistTickState = remember { mutableStateOf(0) }
     val referenceState = remember { mutableStateOf(false) }
     val restoredState = remember { mutableStateOf(false) }
     // 1.2.71: presented order for the randomise button — a list of
@@ -162,9 +185,11 @@ internal fun rememberQuizSessionState(
     }
     val derived = rememberQuizDerived(
         questions,
-        QuizAnswerStates(answersState, ruledOutState, timesState, orderState),
+        QuizAnswerStates(answersState, ruledOutState, timesState, orderState, partialTimesState),
         QuizUiStates(
-            timerState, timerClock, referenceState, restoredState,
+            timerState, timerClock, sessionTimerState, sessionClock,
+            activeQuestionState, resumedState, persistTickState,
+            referenceState, restoredState,
             resetState, positionState, selfTestState, revealedState
         ),
         QuizSourceMeta(sourcePath, subjectName, title)
@@ -172,14 +197,57 @@ internal fun rememberQuizSessionState(
     val listState = rememberLazyListState()
     return QuizSessionState(
         core = QuizSessionCore(context, scope, recordMutex, conceptState, listState),
-        answers = QuizAnswerStates(answersState, ruledOutState, timesState, orderState),
+        answers = QuizAnswerStates(answersState, ruledOutState, timesState, orderState, partialTimesState),
         ui = QuizUiStates(
-            timerState, timerClock, referenceState, restoredState,
+            timerState, timerClock, sessionTimerState, sessionClock,
+            activeQuestionState, resumedState, persistTickState,
+            referenceState, restoredState,
             resetState, positionState, selfTestState, revealedState
         ),
         keys = derived.first,
         stats = derived.second
     )
+}
+
+
+/**
+ * 1.2.114: تفعيل سؤال ليجري مؤقته. التفعيل عند صعود سؤال غير
+ * مجاب إلى أعلى القائمة (أو الشطب على خياراته)؛ وبعد الإجابة
+ * لا سؤال فعّالاً أثناء قراءة الشرح، فلا يُنسب زمن الشرح
+ * للتالي. زمن السؤال السابق الجزئي يُحفظ ويُستكمل عند عودته.
+ */
+internal fun activateQuizQuestion(session: QuizSessionState, index: Int?) {
+    if (session.activeQuestionIndex == index) return
+    val now = SystemClock.elapsedRealtime()
+    val previous = session.activeQuestionIndex
+    if (previous != null && previous !in session.selectedAnswers) {
+        val partial = session.timerClock.elapsedSeconds(now)
+        if (partial > 0) {
+            session.questionPartialTimes =
+                session.questionPartialTimes + (previous to partial)
+        }
+    }
+    session.activeQuestionIndex = index
+    if (index == null || index in session.selectedAnswers) {
+        session.timerClock.pause(now)
+        session.activeQuestionTimerSeconds = 0
+        return
+    }
+    val savedPartial = session.questionPartialTimes[index] ?: 0
+    session.timerClock.restore(savedPartial * 1000L, now, running = session.isResumed)
+    session.activeQuestionTimerSeconds = savedPartial
+}
+
+/** زمن حلّ سؤال عند لمس إجابته: جزئيه المحفوظ + جاريه إن كان فعّالاً. */
+internal fun quizAnswerSeconds(session: QuizSessionState, index: Int): Int {
+    val partial = session.questionPartialTimes[index] ?: 0
+    val running = if (session.activeQuestionIndex == index) {
+        session.timerClock.elapsedSeconds(SystemClock.elapsedRealtime())
+    } else {
+        0
+    }
+    // الجزئي محفوظ داخل الساعة نفسها عند التفعيل، فلا يُجمع مرتين.
+    return if (session.activeQuestionIndex == index) running else partial
 }
 
 @Composable
@@ -211,6 +279,31 @@ internal fun QuizRestoreEffect(session: QuizSessionState) {
                 if (index >= 0 && index !in mergedRuledOut) mergedRuledOut[index] = indices
             }
             session.ruledOutMap = mergedRuledOut
+            // 1.2.114: استعادة أزمنة المجاب ووقت الجلسة والجزئيات.
+            val mergedTimes = session.questionTimes.toMutableMap()
+            saved.questionTimes.forEach { (qKey, seconds) ->
+                val index = session.keys.questionKeys.indexOf(qKey)
+                if (index >= 0 && index !in mergedTimes) mergedTimes[index] = seconds
+            }
+            session.questionTimes = mergedTimes
+            val mergedPartials = session.questionPartialTimes.toMutableMap()
+            saved.questionPartialTimes.forEach { (qKey, seconds) ->
+                val index = session.keys.questionKeys.indexOf(qKey)
+                if (index >= 0 && index !in mergedPartials &&
+                    index !in session.selectedAnswers
+                ) {
+                    mergedPartials[index] = seconds
+                }
+            }
+            session.questionPartialTimes = mergedPartials
+            if (saved.sessionSeconds > session.sessionTimerSeconds) {
+                session.sessionClock.restore(
+                    saved.sessionSeconds * 1000L,
+                    SystemClock.elapsedRealtime(),
+                    running = false
+                )
+                session.sessionTimerSeconds = saved.sessionSeconds
+            }
             // 1.2.75 universal resume: land exactly where the
             // student stopped. The key maps through the PRESENTED
             // order, so a shuffled sitting still lands on the
@@ -228,7 +321,22 @@ internal fun QuizRestoreEffect(session: QuizSessionState) {
                 if (listIndex >= 0) {
                     session.core.listState.scrollToItem(listIndex)
                 }
+                val restoredIndex = session.keys.questionKeys.indexOf(savedKey)
+                activateQuizQuestion(
+                    session,
+                    restoredIndex.takeIf {
+                        it >= 0 && it !in session.selectedAnswers
+                    }
+                )
+            } else {
+                val firstUnanswered = session.keys.questionKeys.indices
+                    .firstOrNull { it !in session.selectedAnswers }
+                activateQuizQuestion(session, firstUnanswered)
             }
+        } else {
+            activateQuizQuestion(session, 0.takeIf {
+                session.keys.questionKeys.isNotEmpty()
+            })
         }
         session.progressRestored = true
     }
@@ -260,6 +368,15 @@ internal fun QuizScrollPositionEffect(session: QuizSessionState) {
                 if (key != null && key != session.lastVisibleQuestionKey) {
                     session.lastVisibleQuestionKey = key
                 }
+                // 1.2.114: السؤال الصاعد للأعلى هو الفعّال إن لم
+                // يُجب؛ المجاب (قراءة شرحه) يوقف مؤقت السؤال.
+                val topIndex = displayOrder.getOrNull(listIndex)
+                if (session.progressRestored) {
+                    activateQuizQuestion(
+                        session,
+                        topIndex?.takeIf { it !in session.selectedAnswers }
+                    )
+                }
             }
     }
 }
@@ -278,15 +395,27 @@ internal fun QuizPersistEffect(session: QuizSessionState) {
         session.selectedAnswers,
         session.ruledOutMap,
         session.lastVisibleQuestionKey,
+        session.questionTimes,
+        session.persistTick,
         session.progressRestored
     ) {
         if (!session.progressRestored) return@LaunchedEffect
         if (session.selectedAnswers.isEmpty() && session.ruledOutMap.isEmpty() &&
-            session.lastVisibleQuestionKey == null
+            session.lastVisibleQuestionKey == null && session.questionTimes.isEmpty()
         ) return@LaunchedEffect
         val answersSnapshot = session.selectedAnswers
         val ruledOutSnapshot = session.ruledOutMap
         val positionSnapshot = session.lastVisibleQuestionKey
+        val timesSnapshot = session.questionTimes
+        // جزئي الفعّال الحالي يُلتقط لحظة الحفظ أيضاً.
+        val partialsSnapshot = session.questionPartialTimes.toMutableMap()
+        val activeIndex = session.activeQuestionIndex
+        if (activeIndex != null && activeIndex !in answersSnapshot) {
+            val partial = session.timerClock.elapsedSeconds(SystemClock.elapsedRealtime())
+            if (partial > 0) partialsSnapshot[activeIndex] = partial
+        }
+        val sessionSecondsSnapshot = session.sessionClock
+            .elapsedSeconds(SystemClock.elapsedRealtime())
         kotlinx.coroutines.withContext(Dispatchers.IO) {
             sy.medpro.watani.data.QuizProgressStore.save(
                 context,
@@ -298,7 +427,18 @@ internal fun QuizPersistEffect(session: QuizSessionState) {
                     ruledOut = ruledOutSnapshot.entries.associate { (index, indices) ->
                         session.keys.questionKeys[index] to indices
                     },
-                    lastQuestionKey = positionSnapshot
+                    lastQuestionKey = positionSnapshot,
+                    questionTimes = timesSnapshot.entries
+                        .filter { it.key in session.keys.questionKeys.indices }
+                        .associate { (index, seconds) ->
+                            session.keys.questionKeys[index] to seconds
+                        },
+                    questionPartialTimes = partialsSnapshot.entries
+                        .filter { it.key in session.keys.questionKeys.indices }
+                        .associate { (index, seconds) ->
+                            session.keys.questionKeys[index] to seconds
+                        },
+                    sessionSeconds = sessionSecondsSnapshot
                 ),
                 // تحديث ملف الدورة لا يمسح إجابات أسئلة حذفها:
                 // الحفظ يدمج الغائب ويبقيه (انظر mergePreservingAbsent).
@@ -322,17 +462,17 @@ internal fun QuizTimerEffect(session: QuizSessionState, questions: List<Question
     val context = session.core.context
     val scope = session.core.scope
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    var resumed by remember {
-        mutableStateOf(
-            lifecycleOwner.lifecycle.currentState
-                .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
-        )
-    }
     DisposableEffect(lifecycleOwner) {
+        session.isResumed = lifecycleOwner.lifecycle.currentState
+            .isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when (event) {
-                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> resumed = true
-                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> resumed = false
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> session.isResumed = true
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> {
+                    session.isResumed = false
+                    // حفظ أخير قبل الخلفية: وقت الجلسة والجزئي.
+                    session.persistTick++
+                }
                 else -> Unit
             }
         }
@@ -340,25 +480,31 @@ internal fun QuizTimerEffect(session: QuizSessionState, questions: List<Question
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val answeredCount = session.selectedAnswers.size
-    val hasActiveQuestion = questions.isNotEmpty() && answeredCount < questions.size
-    // الخلفية تجمّد الساعة والعودة تستأنفها — ما دام سؤال
-    // فعّال قائماً؛ بعد الإتمام لا استئناف أبداً.
-    LaunchedEffect(resumed, hasActiveQuestion) {
+    val finished = questions.isNotEmpty() && answeredCount >= questions.size
+    val resumed = session.isResumed
+    val activeIndex = session.activeQuestionIndex
+    // 1.2.114: وقت الجلسة يصعد بثبات ما دامت الشاشة بالمقدمة
+    // ولم تكتمل الأسئلة؛ مؤقت السؤال يجري للفعّال غير المجاب
+    // فقط. الخلفية تجمّد الساعتين معاً.
+    LaunchedEffect(resumed, finished, activeIndex, session.progressRestored) {
         val now = SystemClock.elapsedRealtime()
-        if (resumed && hasActiveQuestion) {
+        if (resumed && !finished && questions.isNotEmpty()) {
+            session.sessionClock.resume(now)
+        } else {
+            session.sessionClock.pause(now)
+        }
+        if (resumed && !finished && activeIndex != null &&
+            activeIndex !in session.selectedAnswers
+        ) {
             session.timerClock.resume(now)
         } else {
             session.timerClock.pause(now)
         }
+        session.sessionTimerSeconds = session.sessionClock.elapsedSeconds(now)
         session.activeQuestionTimerSeconds = session.timerClock.elapsedSeconds(now)
     }
     LaunchedEffect(answeredCount, questions.size) {
-        session.timerClock.reset(
-            SystemClock.elapsedRealtime(),
-            running = hasActiveQuestion && resumed
-        )
-        session.activeQuestionTimerSeconds = 0
-        if (questions.isNotEmpty() && answeredCount == questions.size) {
+        if (finished) {
             val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
             if (user != null) {
                 scope.launch(Dispatchers.IO) {
@@ -368,16 +514,27 @@ internal fun QuizTimerEffect(session: QuizSessionState, questions: List<Question
                 }
             }
         }
-        if (!hasActiveQuestion) return@LaunchedEffect
+    }
+    LaunchedEffect(resumed, finished) {
+        if (!resumed || finished || questions.isEmpty()) return@LaunchedEffect
+        var lastPersistSecond = session.sessionTimerSeconds
         while (true) {
             delay(TIMER_DISPLAY_TICK_MILLIS)
-            session.activeQuestionTimerSeconds =
-                session.timerClock.elapsedSeconds(SystemClock.elapsedRealtime())
+            val now = SystemClock.elapsedRealtime()
+            session.sessionTimerSeconds = session.sessionClock.elapsedSeconds(now)
+            session.activeQuestionTimerSeconds = session.timerClock.elapsedSeconds(now)
+            // حفظ دوري خفيف كل 5 ثوانٍ حتى لا يضيع وقت الجلسة
+            // عند قتل العملية بلا إجابة جديدة.
+            if (session.sessionTimerSeconds - lastPersistSecond >= PERSIST_EVERY_SECONDS) {
+                lastPersistSecond = session.sessionTimerSeconds
+                session.persistTick++
+            }
         }
     }
 }
 
 private const val TIMER_DISPLAY_TICK_MILLIS = 250L
+private const val PERSIST_EVERY_SECONDS = 5
 
 @Composable
 internal fun QuizExitSyncEffect(session: QuizSessionState) {
@@ -499,22 +656,13 @@ internal fun rememberQuizStats(
 ): QuizDerivedStats {
     var selectedAnswers by answers.answers
     var questionTimes by answers.times
-    var activeQuestionTimerSeconds by ui.timer
-    // السرعة مجملاً لا لكل سؤال (أمر المالك 2026-12-28):
-    // مجموع زمن حل كل الأسئلة المنجزة + زمن السؤال الحالي
-    // الجاري، مقسوماً على عدد المنجز. البسط متصل لحظة
-    // الكبس (المؤقت الجاري ينتقل للمجموع) فلا يقفز الرقم
-    // عشوائياً مع كل إجابة، ويتحدث حياً وهو ظاهر فوق.
-    val answeredCount = selectedAnswers.size
-    val totalSeconds = questionTimes.entries
+    // 1.2.114: متوسط السؤال من أزمنة المجاب فقط — الجاري وزمن
+    // الشرح خارج البسط، فلا صعود ثم هبوط مع كل إجابة.
+    val answeredTimes = questionTimes.entries
         .filter { it.key in selectedAnswers }
-        .sumOf { it.value } + activeQuestionTimerSeconds
-    // تقريب لأقرب عدد صحيح — لا اقتطاع يصغّر الرقم الحقيقي.
-    val averageSeconds = if (answeredCount == 0) {
-        0
-    } else {
-        (totalSeconds + answeredCount / 2) / answeredCount
-    }
+        .map { it.value }
+    val averageSeconds = sy.medpro.watani.data.QuizTimingMath
+        .averageSeconds(answeredTimes)
     val accuracyPercent = remember(selectedAnswers, score) {
         if (selectedAnswers.isEmpty()) {
             0
@@ -524,8 +672,8 @@ internal fun rememberQuizStats(
     }
     val pacerColor by animateColorAsState(
         targetValue = when {
-            activeQuestionTimerSeconds < 50 -> SuccessGreen
-            activeQuestionTimerSeconds <= 75 -> WarningAmber
+            averageSeconds == null || averageSeconds < 50 -> SuccessGreen
+            averageSeconds <= 75 -> WarningAmber
             else -> ErrorRed
         },
         label = sy.medpro.watani.data.tr("pacerColor")

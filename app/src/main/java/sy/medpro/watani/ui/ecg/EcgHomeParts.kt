@@ -75,18 +75,36 @@ internal fun EcgCourseHome(
     ) {
         if (usedSample) {
             item {
-                Text(sy.medpro.watani.data.tr("هذه نسخة عيّنة من المحتوى — الحزمة الكاملة تُنزَّل تلقائيًا عند توفّرها."),
+                Text(sy.medpro.watani.data.tr("هذه نسخة عيّنة من المحتوى — الحزمة الكاملة تُنزَّل بالخلفية وتُبدَّل دون أن تفقد مكانك."),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
+        item { EcgProgressCard(env, store, patterns, strips, weak.toSet()) }
+        // 1.2.114: ثلاث مجموعات بلا حذف أي محتوى.
+        item { EcgGroupHeader("تعلّم") }
         if ((env.methodLessons ?: emptyList()).isNotEmpty()) {
             item { EcgMethodCourseCard { onPush(EcgDest.METHOD_COURSE) } }
         }
-        item { EcgProgressCard(env, store, patterns, strips, weak.toSet()) }
-        ecgUnitItems(ecgUnitEntries(env, store, patterns, strips), mediumWidth, onPush)
+        val units = ecgUnitEntries(env, store, patterns, strips)
+        ecgUnitItems(units.filter { it.group == "تعلّم" }, mediumWidth, onPush)
+        item { EcgGroupHeader("تدرّب") }
+        ecgUnitItems(units.filter { it.group == "تدرّب" }, mediumWidth, onPush)
+        item { EcgGroupHeader("أدوات وإصغاء") }
+        ecgUnitItems(units.filter { it.group == "أدوات وإصغاء" }, mediumWidth, onPush)
     }
+}
+
+@Composable
+internal fun EcgGroupHeader(title: String) {
+    Text(
+        sy.medpro.watani.data.tr(title),
+        fontWeight = FontWeight.Bold,
+        fontSize = 18.sp,
+        color = brandInk(),
+        modifier = Modifier.padding(top = 8.dp)
+    )
 }
 
 @Composable
@@ -166,29 +184,29 @@ internal fun ecgUnitEntries(
 ): List<UnitEntry> {
     val methodCount = env.method?.size ?: 0
     return listOf(
-        UnitEntry("منهج القراءة", "الخطوات الخمس لقراءة أي تخطيط بثقة",
+        UnitEntry("تعلّم", "منهج القراءة", "الخطوات الخمس لقراءة أي تخطيط بثقة",
             Icons.Default.MenuBook,
             methodCount > 0 && store.methodDoneCount(methodCount) == methodCount,
             EcgDest.METHOD),
-        UnitEntry("مكتبة الأنماط", "${patterns.size} نمطًا بعلامات اللمحة ومعايير موثّقة بالمصادر",
+        UnitEntry("تعلّم", "مكتبة الأنماط", "${patterns.size} نمطًا بعلامات اللمحة ومعايير موثّقة بالمصادر",
             Icons.Default.Favorite, false, EcgDest.PATTERNS),
-        UnitEntry("القارئ الموجَّه", "اقرأ شرائط حقيقية خطوة بخطوة مع كشف تدريجي",
+        UnitEntry("تدرّب", "القارئ الموجَّه", "اقرأ شرائط حقيقية خطوة بخطوة مع كشف تدريجي",
             Icons.Default.PlayArrow,
             strips.isNotEmpty() && store.guidedDoneCount(strips.mapNotNull { it.id }) == strips.size,
             EcgDest.GUIDED_LIST),
-        UnitEntry("تدريب اللمحات", "10 شرائط × 10 ثوانٍ — ويتكيّف مع أخطائك",
+        UnitEntry("تدرّب", "تدريب اللمحات", "10 شرائط × 10 ثوانٍ — ويتكيّف مع أخطائك",
             Icons.Default.Speed, false, EcgDest.DRILL),
-        UnitEntry("بنك الشرائط الحقيقية",
+        UnitEntry("تدرّب", "بنك الشرائط الحقيقية",
             "شرائط موثّقة التشخيص متدرّجة المستوى — اقرأ وخمّن ثم راجع العلامات " +
-                "(أفضل جلسة: ${store.ptbxlBestScore()}/$PTBXL_ROUNDS)",
+                "(أفضل جلسة: ${store.ptbxlBestScore()})",
             Icons.Default.Favorite, false, EcgDest.PTBXL),
-        UnitEntry("الفرجار والقياس", "قِس الفواصل بنفسك واحسب المعدّل وQTc",
+        UnitEntry("أدوات وإصغاء", "الفرجار والقياس", "قِس الفواصل بنفسك واحسب المعدّل وQTc",
             Icons.Default.Straighten, false, EcgDest.CALIPERS),
-        UnitEntry("خريطة الاتجاهات", "أي اتجاهات = أي جدار وأي شريان",
+        UnitEntry("تعلّم", "خريطة الاتجاهات", "أي اتجاهات = أي جدار وأي شريان",
             Icons.Default.Map, store.isLeadMapDone(), EcgDest.LEAD_MAP),
-        UnitEntry("الإصغاء القلبي", "مدرّب الإصغاء والأصوات القلبية (48 صوتًا)",
+        UnitEntry("أدوات وإصغاء", "الإصغاء القلبي", "مدرّب الإصغاء والأصوات القلبية (48 صوتًا)",
             Icons.Default.Hearing, false, EcgDest.AUSCULTATION),
-        UnitEntry("اختبار الإصغاء", "اسمع وخمّن — أفضل نتيجة: ${store.auscQuizBestScore()}/10",
+        UnitEntry("أدوات وإصغاء", "اختبار الإصغاء", "اسمع وخمّن — أفضل نتيجة: ${store.auscQuizBestScore()}/10",
             Icons.Default.Hearing, false, EcgDest.AUSC_QUIZ)
     )
 }

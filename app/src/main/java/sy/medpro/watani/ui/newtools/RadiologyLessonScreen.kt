@@ -190,10 +190,10 @@ private fun LessonImageSlot(
                 file = file,
                 aspect = imageAspect(lesson),
                 overlay = TapOverlay(tap = null, hit = null, showHitZone = false),
-                onTap = {}
+                onTap = { _, _ -> }
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = sy.medpro.watani.data.tr("قرصة للتكبير، سحب للتحريك، نقرة مزدوجة للتقريب"),
+            Text(text = sy.medpro.watani.data.tr("قرصة للتكبير، سحب للتحريك"),
                 color = theme.mutedOnDark,
                 fontSize = LessonHintSize
             )

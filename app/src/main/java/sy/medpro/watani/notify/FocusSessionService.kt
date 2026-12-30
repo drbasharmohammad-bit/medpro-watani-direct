@@ -208,6 +208,12 @@ class FocusSessionService : Service() {
          * قبل هذه الميزة مهما حدث للشريط.
          */
         fun sync(context: Context) {
+            // 1.2.114: حالة التركيز الحية على الويدجت تُحدَّث عند
+            // كل انتقال (بدء/إيقاف/استئناف/إنهاء/مرحلة).
+            try {
+                sy.medpro.watani.ui.widget.Widgets.updateAll(context)
+            } catch (_: Exception) {
+            }
             try {
                 val appContext = context.applicationContext
                 val enabled = ReminderSettings.config(appContext).focusBarEnabled

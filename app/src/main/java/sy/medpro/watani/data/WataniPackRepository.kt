@@ -291,7 +291,8 @@ class WataniPackRepository internal constructor(
                 packFileStamp(path)?.let {
                     WataniRepository.sharedPackEnvelopeCache.put(
                         path, it, host.getSectionFile(path).length().toInt(), parsed as Any,
-                        pinned = path == "cases_de.json" || path == "cases.json"
+                        pinned = path == "cases_de.json" || path == "cases.json" ||
+                            path == "ecg.json" || path == "ecg_ptbxl.json"
                     )
                 }
                 parsed

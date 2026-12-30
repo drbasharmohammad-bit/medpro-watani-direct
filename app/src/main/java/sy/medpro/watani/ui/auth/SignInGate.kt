@@ -171,6 +171,8 @@ internal fun finishSignIn(state: SignInGateState, env: SignInEnv, user: Firebase
         }
         ProfileNameStore.markNamePromptDone(env.context, user.uid)
     }
+    // 1.2.114: اسم الطبيب على الويدجت يُحدَّث فور حفظه.
+    sy.medpro.watani.ui.widget.Widgets.updateAll(env.context)
     env.onSignedIn()
 }
 

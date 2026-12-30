@@ -23,15 +23,20 @@ import kotlinx.coroutines.withContext
 // returns null = «unavailable», the fallback of the same failure kind,
 // and the caller falls back to the downloaded/server pack.
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
-suspend fun WataniPackRepository.getBundledEcgEnvelope(): EcgEnvelope? = withContext(Dispatchers.IO) {
-    try {
-        val jsonString = context.assets.open("ecg_sample.json")
-            .bufferedReader(Charsets.UTF_8).use { it.readText() }
-        moshi.adapter(EcgEnvelope::class.java).fromJson(jsonString)
-    } catch (e: Exception) {
-        null
+@Volatile
+private var bundledEcgCache: EcgEnvelope? = null
+
+suspend fun WataniPackRepository.getBundledEcgEnvelope(): EcgEnvelope? =
+    bundledEcgCache ?: withContext(Dispatchers.IO) {
+        try {
+            val jsonString = context.assets.open("ecg_sample.json")
+                .bufferedReader(Charsets.UTF_8).use { it.readText() }
+            moshi.adapter(EcgEnvelope::class.java).fromJson(jsonString)
+                .also { bundledEcgCache = it }
+        } catch (e: Exception) {
+            null
+        }
     }
-}
 
 /**
  * Bundled first batch of the PTB-XL strip pack
@@ -42,12 +47,16 @@ suspend fun WataniPackRepository.getBundledEcgEnvelope(): EcgEnvelope? = withCon
 // Catch convention: same documented keep as getBundledEcgEnvelope
 // above — fail-closed null, caller keeps the downloaded pack.
 @Suppress("SwallowedException", "TooGenericExceptionCaught")
+@Volatile
+private var bundledPtbxlCache: PtbxlEnvelope? = null
+
 suspend fun WataniPackRepository.getBundledPtbxlEnvelope(): PtbxlEnvelope? =
-    withContext(Dispatchers.IO) {
+    bundledPtbxlCache ?: withContext(Dispatchers.IO) {
         try {
             val jsonString = context.assets.open("ecg_ptbxl.json")
                 .bufferedReader(Charsets.UTF_8).use { it.readText() }
             moshi.adapter(PtbxlEnvelope::class.java).fromJson(jsonString)
+                .also { bundledPtbxlCache = it }
         } catch (e: Exception) {
             null
         }

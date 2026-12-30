@@ -44,14 +44,29 @@ data class PtbxlEnvelope(
 ) {
     fun sampleRate(): Int = fs?.takeIf { it > 0 } ?: DEFAULT_PTBXL_FS
 
-    fun diagnosis(code: String?): PtbxlDiagnosisDto? =
-        diagnoses?.firstOrNull { it.code == code }
+    // 1.2.114: فهرس تشخيصات وقائمة شرائط صالحة محفوظان داخل
+    // المغلف — الحزمة الكاملة 17.9MB و1000 شريط، وإعادة الفلترة
+    // والبحث الخطي مع كل رسم كانت تعلّق الدخول.
+    @Transient
+    private var diagnosisByCode: Map<String, PtbxlDiagnosisDto>? = null
+
+    @Transient
+    private var usableCache: List<PtbxlStripDto>? = null
+
+    fun diagnosis(code: String?): PtbxlDiagnosisDto? {
+        if (code == null) return null
+        val index = diagnosisByCode ?: (diagnoses ?: emptyList())
+            .mapNotNull { dto -> dto.code?.let { it to dto } }
+            .toMap()
+            .also { diagnosisByCode = it }
+        return index[code]
+    }
 
     /** Strips whose diagnosis is described and whose samples decode. */
     fun usableStrips(): List<PtbxlStripDto> =
-        (strips ?: emptyList()).filter { strip ->
+        usableCache ?: (strips ?: emptyList()).filter { strip ->
             diagnosis(strip.code) != null && strip.samplesB64?.isNotEmpty() == true
-        }
+        }.also { usableCache = it }
 
     companion object {
         const val DEFAULT_PTBXL_FS = 100

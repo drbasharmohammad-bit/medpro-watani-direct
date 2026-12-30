@@ -269,15 +269,16 @@ private fun androidx.compose.foundation.layout.RowScope.QuizStatsCells(
         modifier = Modifier.weight(1f)
     )
     QuizStatCell(
-        label = sy.medpro.watani.data.tr("المؤقت"),
-        value = "${session.activeQuestionTimerSeconds}ث",
-        valueColor = session.stats.pacerColor,
+        label = sy.medpro.watani.data.tr("وقت الجلسة"),
+        value = sy.medpro.watani.data.QuizTimingMath
+            .formatSession(session.sessionTimerSeconds),
+        valueColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.weight(1f)
     )
     QuizStatCell(
-        label = sy.medpro.watani.data.tr("السرعة"),
-        value = "${session.stats.averageSeconds}ث",
-        valueColor = MaterialTheme.colorScheme.onSurface,
+        label = sy.medpro.watani.data.tr("متوسط السؤال"),
+        value = session.stats.averageSeconds?.let { "${it}ث" } ?: "—",
+        valueColor = session.stats.pacerColor,
         modifier = Modifier.weight(1f)
     )
 }
@@ -325,6 +326,14 @@ internal fun QuizResetDialog(session: QuizSessionState) {
                     session.selectedAnswers = emptyMap()
                     session.ruledOutMap = emptyMap()
                     session.questionTimes = emptyMap()
+                    session.questionPartialTimes = emptyMap()
+                    session.sessionClock.reset(
+                        android.os.SystemClock.elapsedRealtime(),
+                        running = session.isResumed
+                    )
+                    session.sessionTimerSeconds = 0
+                    session.activeQuestionIndex = null
+                    activateQuizQuestion(session, 0)
                     session.questionOrder = null
                     session.revealedSolutions = emptySet()
                     // 1.2.75: the saved scroll position goes with

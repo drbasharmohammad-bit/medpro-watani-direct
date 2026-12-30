@@ -43,6 +43,8 @@ internal fun PtbxlStartPane(
     store: EcgProgressStore,
     level: Int?,
     onLevel: (Int?) -> Unit,
+    count: Int,
+    onCount: (Int) -> Unit,
     onStart: () -> Unit
 ) {
     val strips = envelope.usableStrips()
@@ -68,7 +70,7 @@ internal fun PtbxlStartPane(
                 fontSize = 14.sp
             )
             if (store.ptbxlAnswered() > 0) {
-                Text(sy.medpro.watani.data.tr("أفضل جلسة: ${store.ptbxlBestScore()}/$PTBXL_ROUNDS • " +
+                Text(sy.medpro.watani.data.tr("أفضل جلسة: ${store.ptbxlBestScore()} • " +
                         "إجاباتك الصحيحة: ${store.ptbxlCorrect()}/${store.ptbxlAnswered()}"),
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -98,8 +100,35 @@ internal fun PtbxlStartPane(
             )
         }
     }
+    Text(sy.medpro.watani.data.tr("عدد الشرائط"), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = brandInk())
+    val available = ptbxlAvailableCount(envelope, level)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        listOf(5, 10, 20).filter { it <= available }.forEach { candidate ->
+            sy.medpro.watani.ui.WrapChip(
+                label = sy.medpro.watani.data.tr("$candidate"),
+                selected = count == candidate,
+                onClick = { onCount(candidate) }
+            )
+        }
+        sy.medpro.watani.ui.WrapChip(
+            label = sy.medpro.watani.data.tr("كل المتاح ($available)"),
+            selected = count <= 0,
+            onClick = { onCount(0) }
+        )
+    }
     Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
-        Text(sy.medpro.watani.data.tr("ابدأ جلسة من $PTBXL_ROUNDS شرائط"))
+        Text(
+            sy.medpro.watani.data.tr(
+                if (count <= 0) {
+                    "ابدأ جلسة من كل المتاح ($available شريطاً)"
+                } else {
+                    "ابدأ جلسة من ${minOf(count, available)} شرائط"
+                }
+            )
+        )
     }
     // نسب PTB-XL الظاهر (CC BY 4.0 يشترط النسب): سطر ثابت أسفل
     // شاشة بنك التخطيطات مع رابط المصدر، لا يعتمد على بيانات الحزمة.
@@ -259,7 +288,7 @@ internal fun PtbxlFinishedPane(
         ) {
             Text(sy.medpro.watani.data.tr("انتهت الجلسة"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text(sy.medpro.watani.data.tr("نتيجتك: $score/$total — الأفضل حتى الآن: " +
-                    "${store.ptbxlBestScore()}/$PTBXL_ROUNDS"),
+                    "${store.ptbxlBestScore()}"),
                 fontSize = 14.sp
             )
             Text(sy.medpro.watani.data.tr("قرأت حتى الآن ${store.ptbxlSeenCount()} شريطًا من " +
@@ -302,6 +331,10 @@ internal fun PtbxlFinishedPane(
 @Composable
 internal fun PtbxlPackBanner(
     packState: sy.medpro.watani.data.PackDownloadState,
+    downloadedComplete: Boolean,
+    stripCount: Int,
+    manifestSize: Long?,
+    manifestCount: Int?,
     onRetry: () -> Unit
 ) {
     val path = "ecg_ptbxl.json"
@@ -310,7 +343,8 @@ internal fun PtbxlPackBanner(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(sy.medpro.watani.data.tr("جارٍ تنزيل حزمة الشرائط الكاملة (1000 شريط)… " +
+            Text(sy.medpro.watani.data.tr("جارٍ تحميل بنك الشرائط كاملاً أوفلاين" +
+                    (manifestCount?.let { " ($it شريطاً)" } ?: "") + "… " +
                     "${downloadPercent(packState.progress[path] ?: 0f)}%"),
                 fontSize = 13.sp,
                 color = brandInk()
@@ -321,16 +355,38 @@ internal fun PtbxlPackBanner(
                 color = MaroonPrimary
             )
         }
-        path in packState.failed -> Column(
+        downloadedComplete -> Text(
+            sy.medpro.watani.data.tr("بنك الشرائط محمّل كاملاً أوفلاين • $stripCount شريطاً"),
+            fontSize = 13.sp,
+            color = brandInk(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+        else -> Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(sy.medpro.watani.data.tr("تعذّر تنزيل حزمة الشرائط الكاملة — المعروض الآن النسخة المدمجة. " +
-                    "تحقق من الاتصال وأعد المحاولة."),
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.error
-            )
-            Button(onClick = onRetry) { Text(sy.medpro.watani.data.tr("إعادة تنزيل الحزمة الكاملة")) }
+            if (path in packState.failed) {
+                Text(sy.medpro.watani.data.tr("تعذّر تحميل بنك الشرائط الكامل — المعروض الآن النسخة المدمجة. " +
+                        "تحقق من الاتصال وأعد المحاولة."),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.error
+                )
+            } else {
+                Text(sy.medpro.watani.data.tr("المعروض الآن النسخة المدمجة ($stripCount شريطاً). " +
+                        "حمّل البنك كاملاً ليعمل أوفلاين."),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    sy.medpro.watani.data.tr(
+                        "حمّل بنك الشرائط كاملاً أوفلاين" +
+                            (manifestCount?.let { " • $it شريطاً" } ?: "") +
+                            " • ${ptbxlPackSizeText(manifestSize)}"
+                    )
+                )
+            }
         }
     }
 }

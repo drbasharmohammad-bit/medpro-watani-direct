@@ -3,13 +3,25 @@
 package sy.medpro.watani.ui.ecg
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,35 +66,47 @@ fun PtbxlTrainerScreen(store: EcgProgressStore, onBack: () -> Unit) {
     val repo = remember { WataniRepository(context) }
     var envelope by remember { mutableStateOf<PtbxlEnvelope?>(null) }
     var loading by remember { mutableStateOf(true) }
+    var downloadedComplete by remember { mutableStateOf(false) }
+    var manifestSize by remember { mutableStateOf<Long?>(null) }
+    var manifestCount by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(Unit) {
         val cached = repo.getPtbxlEnvelope()
         if (cached != null) {
             envelope = cached
+            downloadedComplete = true
             loading = false
             if (repo.refreshSectionIfStale("ecg_ptbxl.json")) {
                 envelope = ptbxlPreferLarger(cached, repo.getPtbxlEnvelope())
             }
         } else {
-            // 1.2.89: المدمجة (312) مؤقتة فقط — الحزمة الخادمية
-            // الكاملة (1000) تُنزَّل الآن وتحل محلها فور وصولها،
-            // مع شريط تقدم وزر إعادة عند الفشل (لا صمت بعد اليوم:
-            // غياب مدخل المانيفست قبل 2026-12-19 أبقى 312 صامتاً).
+            // 1.2.114: المدمجة فوراً، والحزمة الكاملة بزر صريح
+            // يبين حجمها الحقيقي من المانيفست — لا تنزيل صامت.
             envelope = repo.getBundledPtbxlEnvelope()
             loading = false
-            PackDownloadManager.startDownload(context, "ecg_ptbxl.json")
+            val entry = repo.fetchManifest().getOrNull()?.files?.get("ecg_ptbxl.json")
+            manifestSize = entry?.size
+            manifestCount = entry?.count
         }
     }
     val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(packState.completedRuns["ecg_ptbxl.json"]) {
         if ((packState.completedRuns["ecg_ptbxl.json"] ?: 0) > 0) {
-            envelope = ptbxlPreferLarger(envelope, repo.getPtbxlEnvelope())
+            val fresh = repo.getPtbxlEnvelope()
+            if (fresh != null) downloadedComplete = true
+            envelope = ptbxlPreferLarger(envelope, fresh)
         }
     }
 
     EcgSubScaffold(title = sy.medpro.watani.data.tr("بنك الشرائط الحقيقية"), onBack = onBack) {
         CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
-            PtbxlPackBanner(packState) {
+            PtbxlPackBanner(
+                packState = packState,
+                downloadedComplete = downloadedComplete,
+                stripCount = envelope?.usableStrips()?.size ?: 0,
+                manifestSize = manifestSize,
+                manifestCount = manifestCount
+            ) {
                 PackDownloadManager.startDownload(context, "ecg_ptbxl.json")
             }
             when {
@@ -103,28 +127,96 @@ fun PtbxlTrainerScreen(store: EcgProgressStore, onBack: () -> Unit) {
 /** Session state of the trainer (holder seam, like
  * FlashDrillState): level choice, questions, score, misses. */
 internal class PtbxlSessionState(
-    private val envelope: PtbxlEnvelope,
+    initialEnvelope: PtbxlEnvelope,
     private val store: EcgProgressStore
 ) {
+    var envelope by mutableStateOf(initialEnvelope)
+        private set
     var level by mutableStateOf<Int?>(null)
+    var count by mutableIntStateOf(PTBXL_ROUNDS)
     var started by mutableStateOf(false)
     var round by mutableIntStateOf(0)
     var score by mutableIntStateOf(0)
     var pickedCode by mutableStateOf<String?>(null)
     var missed by mutableStateOf<List<String>>(emptyList())
     var questions by mutableStateOf<List<PtbxlQuestion>>(emptyList())
+    var saved by mutableStateOf<PtbxlSavedSession?>(store.loadPtbxlSession())
+        private set
+    var showReadySessions by mutableStateOf(false)
+    var showAllStrips by mutableStateOf(false)
 
     val finished: Boolean get() = started && round >= questions.size
     val current: PtbxlQuestion? get() = questions.getOrNull(round)
 
-    fun start() {
-        questions = ptbxlSessionStrips(envelope, level)
-            .mapNotNull { ptbxlQuestion(envelope, it) }
+    /** وصول حزمة أكبر لا يصفّر جلسة جارية: يبدّل مركز الجلسات
+     * فقط، والجلسة الجارية تبقى بأسئلتها حتى تنتهي. */
+    fun updateEnvelope(candidate: PtbxlEnvelope) {
+        if (!started || finished) {
+            envelope = ptbxlPreferLarger(envelope, candidate) ?: envelope
+        }
+    }
+
+    private fun persist() {
+        if (!started || finished || questions.isEmpty()) return
+        val session = PtbxlSavedSession(
+            level = level,
+            stripIds = questions.mapNotNull { it.strip.id },
+            optionCodes = questions.map { q -> q.options.mapNotNull { it.code } },
+            round = round,
+            score = score,
+            pickedCode = pickedCode,
+            missedCodes = missed
+        )
+        if (session.stripIds.size == questions.size) {
+            store.savePtbxlSession(session)
+            saved = session
+        }
+    }
+
+    private fun begin(newQuestions: List<PtbxlQuestion>) {
+        questions = newQuestions
         round = 0
         score = 0
         pickedCode = null
         missed = emptyList()
         started = questions.isNotEmpty()
+        persist()
+    }
+
+    fun start() {
+        val available = ptbxlAvailableCount(envelope, level)
+        val rounds = if (count <= 0) available else minOf(count, available)
+        begin(
+            ptbxlSessionStrips(envelope, level, rounds)
+                .mapNotNull { ptbxlQuestion(envelope, it) }
+        )
+    }
+
+    fun startStrips(strips: List<sy.medpro.watani.data.PtbxlStripDto>) {
+        begin(strips.mapNotNull { ptbxlQuestion(envelope, it) })
+    }
+
+    fun resumeSaved(): Boolean {
+        val session = saved ?: return false
+        val byId = envelope.usableStrips().associateBy { it.id }
+        val rebuilt = session.stripIds.mapIndexed { index, id ->
+            val strip = byId[id] ?: return false
+            ptbxlQuestionFromCodes(envelope, strip, session.optionCodes[index])
+                ?: return false
+        }
+        level = session.level
+        questions = rebuilt
+        round = session.round
+        score = session.score
+        pickedCode = session.pickedCode
+        missed = session.missedCodes
+        started = true
+        return true
+    }
+
+    fun discardSaved() {
+        store.clearPtbxlSession()
+        saved = null
     }
 
     fun pick(code: String) {
@@ -138,12 +230,24 @@ internal class PtbxlSessionState(
             question.correct.code?.let { missed = missed + it }
         }
         store.recordPtbxlAnswer(question.strip.id, correct)
+        persist()
     }
 
     fun next() {
         pickedCode = null
         round++
-        if (round >= questions.size) store.recordPtbxlSession(score)
+        if (round >= questions.size) {
+            store.recordPtbxlSession(score)
+            store.clearPtbxlSession()
+            saved = null
+        } else {
+            persist()
+        }
+    }
+
+    fun backToCenter() {
+        started = false
+        saved = store.loadPtbxlSession()
     }
 }
 
@@ -151,17 +255,20 @@ internal class PtbxlSessionState(
  * result. Panes are in PtbxlTrainerParts. */
 @Composable
 private fun PtbxlSession(envelope: PtbxlEnvelope, store: EcgProgressStore) {
-    val state = remember(envelope.version, envelope.count) {
-        PtbxlSessionState(envelope, store)
+    val state = remember(store) { PtbxlSessionState(envelope, store) }
+    LaunchedEffect(envelope.version, envelope.count) {
+        state.updateEnvelope(envelope)
     }
     val scrollState = rememberScrollState()
-    // New strip starts at the top; answering glides down to the
-    // verdict + marked rhythm strip below the options.
-    LaunchedEffect(state.round) { scrollState.scrollTo(0) }
+    LaunchedEffect(state.round, state.started) { scrollState.scrollTo(0) }
     LaunchedEffect(state.pickedCode) {
         if (state.pickedCode != null) {
             scrollState.animateScrollTo(scrollState.maxValue)
         }
+    }
+    if (!state.started) {
+        PtbxlSessionCenter(state, store)
+        return
     }
     Column(
         modifier = Modifier
@@ -172,23 +279,16 @@ private fun PtbxlSession(envelope: PtbxlEnvelope, store: EcgProgressStore) {
     ) {
         val question = state.current
         when {
-            !state.started -> PtbxlStartPane(
-                envelope = envelope,
-                store = store,
-                level = state.level,
-                onLevel = { state.level = it },
-                onStart = { state.start() }
-            )
             state.finished || question == null -> PtbxlFinishedPane(
-                envelope = envelope,
+                envelope = state.envelope,
                 store = store,
                 score = state.score,
                 total = state.questions.size,
                 missedCodes = state.missed,
-                onRestart = { state.started = false }
+                onRestart = { state.backToCenter() }
             )
             else -> PtbxlQuestionPane(
-                envelope = envelope,
+                envelope = state.envelope,
                 question = question,
                 round = state.round,
                 total = state.questions.size,
@@ -198,6 +298,168 @@ private fun PtbxlSession(envelope: PtbxlEnvelope, store: EcgProgressStore) {
                 onNext = { state.next() }
             )
         }
+    }
+}
+
+/** مركز جلسات بنك الشرائط (1.2.114): استئناف، بدء بمستوى وعدد،
+ * جلسات جاهزة، وقائمة كل الشرائط — بلا تسريب التشخيص. */
+@Composable
+private fun PtbxlSessionCenter(state: PtbxlSessionState, store: EcgProgressStore) {
+    val envelope = state.envelope
+    val strips = remember(envelope.version, envelope.count) { envelope.usableStrips() }
+    val readySessions = remember(envelope.version, envelope.count) {
+        ptbxlReadySessions(envelope)
+    }
+    val seenIds = remember(store) { store.ptbxlSeenIds() }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        state.saved?.let { saved ->
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            sy.medpro.watani.data.tr(
+                                "جلسة جارية: الشريط ${saved.round + 1} من " +
+                                    "${saved.stripIds.size} • النقاط ${saved.score}"
+                            ),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(
+                                onClick = { state.resumeSaved() },
+                                modifier = Modifier.weight(1f)
+                            ) { Text(sy.medpro.watani.data.tr("استئناف الجلسة")) }
+                            OutlinedButton(
+                                onClick = { state.discardSaved() },
+                                modifier = Modifier.weight(1f)
+                            ) { Text(sy.medpro.watani.data.tr("إلغاء الجلسة")) }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PtbxlStartPane(
+                    envelope = envelope,
+                    store = store,
+                    level = state.level,
+                    onLevel = { state.level = it },
+                    count = state.count,
+                    onCount = { state.count = it },
+                    onStart = { state.start() }
+                )
+            }
+        }
+        item {
+            OutlinedButton(
+                onClick = { state.showReadySessions = !state.showReadySessions },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    sy.medpro.watani.data.tr(
+                        "الجلسات الجاهزة (${readySessions.size} جلسة)"
+                    )
+                )
+            }
+        }
+        if (state.showReadySessions) {
+            itemsIndexed(readySessions) { index, sessionStrips ->
+                val levels = sessionStrips.mapNotNull { it.level }.distinct().sorted()
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        state.startStrips(sessionStrips)
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text(
+                            sy.medpro.watani.data.tr("جلسة جاهزة رقم ${index + 1}"),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
+                        Text(
+                            sy.medpro.watani.data.tr(
+                                "${sessionStrips.size} شرائط • مستويات " +
+                                    levels.joinToString("، ") { ptbxlLevelName(it) }
+                            ),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            OutlinedButton(
+                onClick = { state.showAllStrips = !state.showAllStrips },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(sy.medpro.watani.data.tr("كل الشرائط (${strips.size} شريطاً)"))
+            }
+        }
+        if (state.showAllStrips) {
+            itemsIndexed(strips) { index, strip ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        state.startStrips(listOf(strip))
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                sy.medpro.watani.data.tr("شريط رقم ${index + 1}"),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                            Text(
+                                listOfNotNull(
+                                    strip.level?.let { ptbxlLevelName(it) },
+                                    strip.age?.let { "العمر $it" },
+                                    when (strip.sex) {
+                                        "F" -> "أنثى"
+                                        "M" -> "ذكر"
+                                        else -> null
+                                    }
+                                ).joinToString(" • "),
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (strip.id != null && strip.id in seenIds) {
+                            Text(
+                                sy.medpro.watani.data.tr("مقروء ✓"),
+                                fontSize = 12.sp,
+                                color = brandInk()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item { Spacer(Modifier.height(16.dp)) }
     }
 }
 

@@ -90,7 +90,10 @@ fun planCourseDownloads(
     downloaded: Collection<DownloadedSectionEntity>,
     entitled: (String) -> Boolean
 ): CourseDownloadPlan {
-    val coursePaths = files.keys.filter { isCourseFilePath(it) }.sorted()
+    // 1.2.114: بنك شرائط تخطيط القلب الكامل ضمن «تحميل الكل».
+    val coursePaths = files.keys
+        .filter { isCourseFilePath(it) || it == "ecg_ptbxl.json" }
+        .sorted()
     val toDownload = mutableListOf<String>()
     var current = 0
     var locked = 0

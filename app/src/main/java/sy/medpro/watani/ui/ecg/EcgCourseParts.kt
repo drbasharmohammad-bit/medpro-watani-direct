@@ -119,19 +119,27 @@ internal class EcgLoadState {
     // PackDownloadManager (below), so it survives leaving this
     // screen; a reload that itself started downloads would loop
     // on the manager's completion signal.
+    /** دخول فوري (1.2.114): المحلي إن وُجد وإلا العيّنة المدمجة،
+     * دون انتظار شبكة أو تحديث — التحديث يجري بالخلفية بعده. */
     suspend fun reload(repo: WataniRepository) {
-        var env = repo.getEcgEnvelope()
-        // 1.2.6: a local pack is no longer the end of the story — if
-        // the server republished ecg.json, silently swap in the new
-        // file before first paint (any failure keeps the local copy).
-        if (env != null && repo.refreshSectionIfStale("ecg.json")) {
-            env = repo.getEcgEnvelope() ?: env
+        val local = repo.getEcgEnvelope()
+        if (local != null) {
+            envelope = local
+            usedSample = false
+        } else {
+            val sample = repo.getBundledEcgEnvelope()
+            envelope = sample
+            usedSample = sample != null
         }
-        if (env == null) {
-            env = repo.getBundledEcgEnvelope()
-            usedSample = env != null
-        }
-        envelope = env
+        isLoading = false
+    }
+
+    /** بعد وصول الحزمة الكاملة/المحدّثة بالخلفية: تبديل المحتوى
+     * دون تصفير تنقّل الطالب (حالة التنقل منفصلة أصلاً). */
+    suspend fun reloadDownloaded(repo: WataniRepository) {
+        val local = repo.getEcgEnvelope() ?: return
+        envelope = local
+        usedSample = false
         isLoading = false
     }
 }
@@ -175,29 +183,19 @@ internal fun EcgLoadEffects(
     context: android.content.Context
 ) {
     LaunchedEffect(Unit) {
-        if (repo.getEcgEnvelope() == null) {
-            // F6: hand the first download to the process-level
-            // manager and stay in the loading state — the observers
-            // below reload from disk the moment it lands (or settle
-            // through the bundled sample on failure).
+        loadState.reload(repo)
+        if (loadState.usedSample) {
+            // العيّنة معروضة فوراً؛ الحزمة الكاملة تنزل بالخلفية.
             PackDownloadManager.startDownload(context, "ecg.json")
-        } else {
-            loadState.reload(repo)
+        } else if (repo.refreshSectionIfStale("ecg.json")) {
+            loadState.reloadDownloaded(repo)
         }
     }
 
-    // F6: the manager announces the pack's fate.
     val packState by PackDownloadManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(packState.completedRuns["ecg.json"]) {
-        if (loadState.envelope == null && (packState.completedRuns["ecg.json"] ?: 0) > 0) {
-            loadState.reload(repo)
-        }
-    }
-    LaunchedEffect(packState.failed, packState.downloading) {
-        if ("ecg.json" in packState.failed && "ecg.json" !in packState.downloading &&
-            loadState.envelope == null
-        ) {
-            loadState.reload(repo)
+        if ((packState.completedRuns["ecg.json"] ?: 0) > 0) {
+            loadState.reloadDownloaded(repo)
         }
     }
 }

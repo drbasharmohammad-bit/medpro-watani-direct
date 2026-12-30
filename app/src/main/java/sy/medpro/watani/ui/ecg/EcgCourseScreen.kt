@@ -53,6 +53,7 @@ import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.theme.brandInk
 
 internal data class UnitEntry(
+    val group: String,
     val title: String,
     val subtitle: String,
     val icon: ImageVector,

@@ -38,6 +38,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,12 +64,9 @@ import sy.medpro.watani.ui.theme.MaroonInk
  * مجانية للأبد (free_forever) — لا فحص تفعيل ولا عدّاد في أي
  * مسار من مسارات الأداة.
  *
- * صدق النقر: منطقة الإصابة (hit zone) غير مثبّتة بعد في v1.0
- * (x/y/r = null في كل الحالات — described_not_pinned). النقرة
- * تُسجَّل وتُعرض في الكشف مقابل الصورة المشروحة، لكنها **بلا
- * نقاط** حتى تُثبَّت الدائرة ويؤكدها مراجع أشعة — عندها تُقرأ
- * الإحداثيات من JSON نفسه (بلا تحديث للتطبيق) وتُحتسب النقاط
- * (أولى 20 / ثانية 10). النقاط في هذه النسخة على التشخيص فقط.
+ * مناطق الإصابة مثبّتة في المحتوى (x/y/r، وr كسر من عرض
+ * الصورة) وتُحكم بنسبة عرض مصحّحة وحدّ أدنى 20dp، مع قفل
+ * بعد إصابة أو محاولتين وتغذية قرب فورية.
  */
 @Composable
 fun RadiologyToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
@@ -149,17 +149,25 @@ private enum class RadiologyPhase { REQUEST, VIEWER, DIAGNOSIS, REVEAL }
 // Zoom / tap-marker constants (named so MagicNumber stays quiet).
 private const val MIN_ZOOM = 1f
 private const val MAX_ZOOM = 4f
-private const val DOUBLE_TAP_ZOOM = 2f
-private const val HIT_ZONE_TOLERANCE = 1.08
 private const val TAP_MARKER_RADIUS = 26f
 private const val TAP_MARKER_STROKE_WIDTH = 5f
 private const val TAP_MARKER_CROSS_HALF_LENGTH = 34f
 
 /** Tap marker drawn on the radiology image: the student's tap, its verdict, and whether the gold hit-zone hint is shown. */
-internal data class TapOverlay(val tap: Offset?, val hit: Boolean?, val showHitZone: Boolean)
+internal data class TapOverlay(
+    val tap: Offset?,
+    val hit: Boolean?,
+    val showHitZone: Boolean,
+    val target: ToolTargetDto? = null,
+    val locked: Boolean = false
+)
 
 /** Outcome of judging one tap against the pinned hit zone (pure — no state). */
-private data class TapOutcome(val hit: Boolean?, val points: Int)
+private data class TapOutcome(
+    val hit: Boolean?,
+    val points: Int,
+    val proximity: sy.medpro.watani.data.RadiologyProximity
+)
 
 /**
  * Mutable play state for one radiology case: tap, diagnosis, image
@@ -177,6 +185,7 @@ private class RadiologyGameState(
     var tap by mutableStateOf<Offset?>(null)
     var tapAttempts by mutableStateOf(0)
     var tapHit by mutableStateOf<Boolean?>(null)
+    var tapProximity by mutableStateOf(sy.medpro.watani.data.RadiologyProximity.UNPINNED)
     var tapPoints by mutableStateOf(0)
     var diagnosisPoints by mutableStateOf(0)
     var diagnosisWrong by mutableStateOf(false)
@@ -215,43 +224,30 @@ private class RadiologyGameState(
             }
     }
 
-    fun judgeTap(relative: Offset) {
+    val tapLocked: Boolean
+        get() = pinned && sy.medpro.watani.data.RadiologyHitMath.tapLocked(tapAttempts, tapHit)
+
+    fun judgeTap(relative: Offset, displayedWidthDp: Double) {
+        if (tapLocked) return
         tap = relative
         tapAttempts++
-        val outcome = judgeTapOutcome(
-            relative = relative,
-            target = case.target,
-            pinned = pinned,
-            attempt = tapAttempts,
-            firstPoints = case.points?.tapFirst ?: 0,
-            secondPoints = case.points?.tapSecond ?: 0
+        val verdict = sy.medpro.watani.data.RadiologyHitMath.judge(
+            tapX = relative.x.toDouble(),
+            tapY = relative.y.toDouble(),
+            targetX = case.target?.x,
+            targetY = case.target?.y,
+            targetR = case.target?.r,
+            imageAspect = imageAspect(case).toDouble(),
+            displayedWidthDp = displayedWidthDp
         )
-        tapHit = outcome.hit
-        if (outcome.hit == true) tapPoints = outcome.points
-    }
-
-    // Six parameters = tap-judgement inputs (pure-function contract).
-    @Suppress("LongParameterList")
-    private fun judgeTapOutcome(
-        relative: Offset,
-        target: ToolTargetDto?,
-        pinned: Boolean,
-        attempt: Int,
-        firstPoints: Int,
-        secondPoints: Int
-    ): TapOutcome {
-        // Hit zone not pinned yet: the tap is recorded and
-        // shown at the reveal — no points until a radiologist
-        // pins it (content update, no app update).
-        if (!pinned || target == null) return TapOutcome(hit = null, points = 0)
-        val dx = relative.x - (target.x ?: 0.0)
-        val dy = relative.y - (target.y ?: 0.0)
-        val radius = (target.r ?: 0.0) * HIT_ZONE_TOLERANCE
-        val hit = dx * dx + dy * dy <= radius * radius
-        return if (hit) {
-            TapOutcome(hit = true, points = if (attempt == 1) firstPoints else secondPoints)
-        } else {
-            TapOutcome(hit = false, points = 0)
+        tapProximity = verdict.proximity
+        tapHit = if (pinned) verdict.hit else null
+        if (verdict.hit) {
+            tapPoints = if (tapAttempts == 1) {
+                case.points?.tapFirst ?: 0
+            } else {
+                case.points?.tapSecond ?: 0
+            }
         }
     }
 
@@ -413,8 +409,11 @@ private fun RadiologyViewerPhase(
                 theme = theme,
                 file = game.imageFile!!,
                 aspect = aspect,
-                overlay = TapOverlay(tap = game.tap, hit = game.tapHit, showHitZone = false),
-                onTap = { relative -> game.judgeTap(relative) }
+                overlay = TapOverlay(
+                    tap = game.tap, hit = game.tapHit, showHitZone = false,
+                    locked = game.tapLocked
+                ),
+                onTap = { relative, widthDp -> game.judgeTap(relative, widthDp) }
             )
         }
     }
@@ -455,12 +454,28 @@ private fun TapStatusText(theme: NewToolTheme, game: RadiologyGameState) {
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold
         )
-        game.pinned && game.tapHit == false && game.tapAttempts < 2 -> Text(text = sy.medpro.watani.data.tr("ليست هنا — جرّب مرة أخرى (محاولة واحدة متبقية)"),
+        game.pinned && game.tapHit == false && game.tapAttempts < 2 -> Text(text = sy.medpro.watani.data.tr(
+                when (game.tapProximity) {
+                    sy.medpro.watani.data.RadiologyProximity.VERY_CLOSE ->
+                        "قريب جداً — جرّب مرة أخرى (محاولة واحدة متبقية)"
+                    sy.medpro.watani.data.RadiologyProximity.CLOSE ->
+                        "قريب — جرّب مرة أخرى (محاولة واحدة متبقية)"
+                    else -> "ليست هنا — جرّب مرة أخرى (محاولة واحدة متبقية)"
+                }
+            ),
             color = theme.danger,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold
         )
-        game.pinned && game.tapHit == false -> Text(text = sy.medpro.watani.data.tr("انتهت المحاولتان — أكمل بالتشخيص"),
+        game.pinned && game.tapHit == false -> Text(text = sy.medpro.watani.data.tr(
+                when (game.tapProximity) {
+                    sy.medpro.watani.data.RadiologyProximity.VERY_CLOSE ->
+                        "قريب جداً — انتهت المحاولتان، أكمل بالتشخيص"
+                    sy.medpro.watani.data.RadiologyProximity.CLOSE ->
+                        "قريب — انتهت المحاولتان، أكمل بالتشخيص"
+                    else -> "انتهت المحاولتان — أكمل بالتشخيص"
+                }
+            ),
             color = theme.mutedOnDark,
             fontSize = 13.sp
         )
@@ -477,8 +492,10 @@ internal fun ZoomableViewer(
     file: File,
     aspect: Float,
     overlay: TapOverlay,
-    onTap: (Offset) -> Unit
+    onTap: (Offset, Double) -> Unit
 ) {
+    val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
     var scale by remember(file) { mutableStateOf(1f) }
     var offset by remember(file) { mutableStateOf(Offset.Zero) }
     val bitmap = rememberDecodedImageBitmap(
@@ -499,6 +516,20 @@ internal fun ZoomableViewer(
                     )
             ) {
                 androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                    if (overlay.showHitZone) {
+                        val t = overlay.target
+                        if (t?.x != null && t.y != null && t.r != null) {
+                            drawCircle(
+                                theme.gold,
+                                radius = (t.r * size.width).toFloat(),
+                                center = Offset(
+                                    (t.x * size.width).toFloat(),
+                                    (t.y * size.height).toFloat()
+                                ),
+                                style = Stroke(width = TAP_MARKER_STROKE_WIDTH)
+                            )
+                        }
+                    }
                     val center = Offset(marker.x * size.width, marker.y * size.height)
                     val color = when (overlay.hit) {
                         true -> theme.good
@@ -531,22 +562,36 @@ internal fun ZoomableViewer(
             .pointerInput(file) {
                 detectTransformGestures { _, pan, zoom, _ ->
                     scale = (scale * zoom).coerceIn(MIN_ZOOM, MAX_ZOOM)
-                    offset = if (scale <= 1f) Offset.Zero else offset + pan
+                    offset = if (scale <= 1f) {
+                        Offset.Zero
+                    } else {
+                        Offset(
+                            sy.medpro.watani.data.RadiologyHitMath.clampPan(
+                                offset.x + pan.x, size.width.toFloat(), scale
+                            ),
+                            sy.medpro.watani.data.RadiologyHitMath.clampPan(
+                                offset.y + pan.y, size.height.toFloat(), scale
+                            )
+                        )
+                    }
                 }
             }
-            .pointerInput(file) {
+            .pointerInput(file, overlay.locked) {
                 detectTapGestures(
-                    onDoubleTap = {
-                        scale = if (scale > 1f) 1f else DOUBLE_TAP_ZOOM
-                        if (scale <= 1f) offset = Offset.Zero
-                    },
                     onTap = { tapOffset ->
+                        if (overlay.locked) return@detectTapGestures
                         // graphicsLayer scales about the centre, so invert about the centre too.
                         val relative = Offset(
                             x = (0.5f + (tapOffset.x - size.width / 2f - offset.x) / (scale * size.width)).toFloat(),
                             y = (0.5f + (tapOffset.y - size.height / 2f - offset.y) / (scale * size.height)).toFloat()
                         )
-                        if (relative.x in 0f..1f && relative.y in 0f..1f) onTap(relative)
+                        if (relative.x in 0f..1f && relative.y in 0f..1f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onTap(
+                                relative,
+                                (size.width / density.density * scale).toDouble()
+                            )
+                        }
                     }
                 )
             }
@@ -564,7 +609,7 @@ internal fun ZoomableViewer(
         TapMarker()
     }
     if (overlay.showHitZone) {
-        Text(text = sy.medpro.watani.data.tr("الدائرة الذهبية: موضع الآفة في الصورة المشروحة"),
+        Text(text = sy.medpro.watani.data.tr("الدائرة الذهبية: موضع الآفة — ونقرتك عليها"),
             color = theme.mutedOnDark,
             fontSize = 12.sp
         )
@@ -690,14 +735,17 @@ private fun RadiologyReveal(
                 theme = theme,
                 file = fileToShow,
                 aspect = imageAspect(case),
-                overlay = TapOverlay(tap = game.tap, hit = game.tapHit, showHitZone = game.annotatedFile != null),
-                onTap = {}
+                overlay = TapOverlay(
+                    tap = game.tap, hit = game.tapHit, showHitZone = true,
+                    target = case.target, locked = true
+                ),
+                onTap = { _, _ -> }
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(text = sy.medpro.watani.data.tr(if (game.annotatedFile != null) {
-                    "الصورة المشروحة — ونقرتك عليها"
+                    "الدائرة الذهبية: موضع الآفة — ونقرتك عليها"
                 } else {
-                    "صورتك ونقرتك عليها — الصورة المشروحة تُضاف مع تثبيت مناطق الإصابة"
+                    "الدائرة الذهبية: موضع الآفة — ونقرتك عليها"
                 }),
                 color = theme.mutedOnDark,
                 fontSize = 12.sp

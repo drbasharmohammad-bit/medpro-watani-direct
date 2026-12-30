@@ -43,7 +43,13 @@ data class QuizProgress(
     val answers: Map<String, Int> = emptyMap(),
     val ruledOut: Map<String, Set<Int>> = emptyMap(),
     val updatedAt: Long = 0L,
-    val lastQuestionKey: String? = null
+    val lastQuestionKey: String? = null,
+    // 1.2.114: أزمنة حلّ الأسئلة المجابة (ثوانٍ، بمفتاح السؤال
+    // نفسه) ووقت الجلسة المتراكم والأزمنة الجزئية لغير المجاب —
+    // كانت الأزمنة تضيع عند مغادرة الشاشة فيرجع المتوسط من الصفر.
+    val questionTimes: Map<String, Int> = emptyMap(),
+    val questionPartialTimes: Map<String, Int> = emptyMap(),
+    val sessionSeconds: Int = 0
 )
 
 /**
@@ -170,9 +176,13 @@ object QuizProgressBook {
         if (stored == null) return current
         val keptAnswers = stored.answers.filterKeys { it !in presentQuestionKeys }
         val keptRuledOut = stored.ruledOut.filterKeys { it !in presentQuestionKeys }
+        val keptTimes = stored.questionTimes.filterKeys { it !in presentQuestionKeys }
+        val keptPartials = stored.questionPartialTimes.filterKeys { it !in presentQuestionKeys }
         return current.copy(
             answers = keptAnswers + current.answers,
-            ruledOut = keptRuledOut + current.ruledOut
+            ruledOut = keptRuledOut + current.ruledOut,
+            questionTimes = keptTimes + current.questionTimes,
+            questionPartialTimes = keptPartials + current.questionPartialTimes
         )
     }
 }
@@ -271,6 +281,10 @@ object QuizProgressStore {
                 indices.sorted().forEach { arr.put(it) }
                 ruledOut.put(qKey, arr)
             }
+            val times = JSONObject()
+            for ((qKey, seconds) in progress.questionTimes) times.put(qKey, seconds)
+            val partials = JSONObject()
+            for ((qKey, seconds) in progress.questionPartialTimes) partials.put(qKey, seconds)
             quizzes.put(
                 quizKey,
                 JSONObject()
@@ -278,6 +292,9 @@ object QuizProgressStore {
                     .put("ruledOut", ruledOut)
                     .put("updatedAt", progress.updatedAt)
                     .put("lastQuestionKey", progress.lastQuestionKey)
+                    .put("questionTimes", times)
+                    .put("questionPartialTimes", partials)
+                    .put("sessionSeconds", progress.sessionSeconds)
             )
         }
         return JSONObject().put("quizzes", quizzes).toString()
@@ -314,9 +331,28 @@ object QuizProgressStore {
                         ruledOut[qKey] = indices
                     }
                 }
+                val times = mutableMapOf<String, Int>()
+                entry.optJSONObject("questionTimes")?.let { obj ->
+                    val timeKeys = obj.keys()
+                    while (timeKeys.hasNext()) {
+                        val qKey = timeKeys.next()
+                        if (obj.has(qKey)) times[qKey] = obj.getInt(qKey).coerceAtLeast(0)
+                    }
+                }
+                val partials = mutableMapOf<String, Int>()
+                entry.optJSONObject("questionPartialTimes")?.let { obj ->
+                    val partialKeys = obj.keys()
+                    while (partialKeys.hasNext()) {
+                        val qKey = partialKeys.next()
+                        if (obj.has(qKey)) partials[qKey] = obj.getInt(qKey).coerceAtLeast(0)
+                    }
+                }
                 out[quizKey] = QuizProgress(
                     answers = answers,
                     ruledOut = ruledOut,
+                    questionTimes = times,
+                    questionPartialTimes = partials,
+                    sessionSeconds = entry.optInt("sessionSeconds", 0).coerceAtLeast(0),
                     updatedAt = entry.optLong("updatedAt", 0L),
                     // Absent on pre-1.2.75 books: plain null, the
                     // quiz then opens at the top exactly as before.

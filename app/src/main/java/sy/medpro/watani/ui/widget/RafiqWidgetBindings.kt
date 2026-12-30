@@ -37,6 +37,8 @@ internal object RafiqWidgetBindings {
     // كانت 0..3، فلا تصادم مع قصديّات باقية على الأجهزة).
     private const val REQ_OFFSET_QUICK = 8
     private const val REQ_OFFSET_FOCUS = 9
+    private const val REQ_OFFSET_MISTAKES = 7
+    private const val GREETING_SP = 12.5f
 
     /** نص مهم مرسوم بخط الثمانية مع احتياطيه النصي. */
     private data class TextSpec(
@@ -54,7 +56,8 @@ internal object RafiqWidgetBindings {
         bindTexts(context, views, data, kind, palette)
         bindRing(context, views, data, kind, palette)
         bindButtons(context, views, data, kind)
-        if (kind == Widgets.KIND_LARGE) bindLargeExtras(views, data, palette)
+        bindMistakesBadge(context, views, data, kind)
+        if (kind == Widgets.KIND_LARGE) bindLargeExtras(context, views, data, kind, palette)
     }
 
     /** لوحة السطح الحالي: صورة معلم، أو ورقي/ليلي حسب وضع الهاتف. */
@@ -119,14 +122,23 @@ internal object RafiqWidgetBindings {
         val cardsText = RafiqWidgetMath.statText(data.fsrsDue)
         val mistakesText = RafiqWidgetMath.statText(data.mistakesDue)
         val questionsText = RafiqWidgetMath.questionsStatText(data.doneToday, data.questionTarget)
+        views.setTextViewText(R.id.widget_day_label, data.greetingText)
         views.setTextViewText(R.id.widget_stat_cards_num, cardsText)
         views.setTextViewText(R.id.widget_stat_mistakes_num, mistakesText)
+        views.setTextViewText(
+            R.id.widget_stat_mistakes_label,
+            if ((data.mistakesDue ?: 0) > 0) "مراجعة مستحقة" else "أخطاء تنتظر"
+        )
         views.setTextViewText(R.id.widget_stat_questions_num, questionsText)
         val statSp = if (large) STAT_SP_LARGE else STAT_SP_MEDIUM
         val specs = listOf(
             TextSpec(
                 R.id.widget_brand_text, R.id.widget_brand_img, "رفيق ميد برو",
                 if (large) BRAND_SP_LARGE else BRAND_SP_MEDIUM, palette.ink, serif = false
+            ),
+            TextSpec(
+                R.id.widget_day_label, R.id.widget_greeting_img, data.greetingText,
+                GREETING_SP, palette.muted, serif = false
             ),
             TextSpec(
                 R.id.widget_days_fallback, R.id.widget_days_img,
@@ -147,7 +159,11 @@ internal object RafiqWidgetBindings {
                 BUTTON_SP, palette.fillBtnText, serif = false
             ),
             TextSpec(
-                R.id.widget_btn_focus_text, R.id.widget_btn_focus_img, "تركيز 25 دقيقة",
+                R.id.widget_btn_focus_text, R.id.widget_btn_focus_img,
+                RafiqWidgetMath.focusButtonText(
+                    data.focusRunning, data.focusBreakPhase,
+                    data.focusIdle, data.focusTimeLeftSec
+                ),
                 BUTTON_SP, palette.ghostBtnText, serif = false
             )
         )
@@ -183,12 +199,18 @@ internal object RafiqWidgetBindings {
         views.setViewVisibility(R.id.widget_stat_questions, if (show) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.widget_stat_sep_2, if (show) View.VISIBLE else View.GONE)
         val hasTarget = data.questionTarget != null
+        // 1.2.114: سطر السلسلة وأسبوع النشاط الحقيقيان دائماً،
+        // ودعوة ضبط الهدف تلحقه عند غياب الهدف.
         views.setViewVisibility(
             R.id.widget_goal_caption,
-            if (show && !hasTarget) View.VISIBLE else View.GONE
+            if (show) View.VISIBLE else View.GONE
         )
-        if (show && !hasTarget) {
-            views.setTextViewText(R.id.widget_goal_caption, "اضبط هدفك اليومي من التطبيق")
+        if (show) {
+            val streakLine = RafiqWidgetMath.streakWeekText(data.streakDays, data.weekActivity)
+            views.setTextViewText(
+                R.id.widget_goal_caption,
+                if (hasTarget) streakLine else "$streakLine · اضبط هدفك اليومي"
+            )
         }
         if (!show) return
         val percent = RafiqWidgetMath.goalPercent(data.doneToday, data.questionTarget)
@@ -227,27 +249,99 @@ internal object RafiqWidgetBindings {
                 "sy.medpro.watani.widget.RAFIQ_FOCUS_K$kind", base + REQ_OFFSET_FOCUS
             )
         )
+        // تركيز جارٍ: عدّاد حي داخل الزر يعرضه المشغّل نفسه.
+        if (data.focusRunning && !data.focusIdle) {
+            val label = if (data.focusBreakPhase) "استراحة %s" else "تركيز جارٍ %s"
+            views.setChronometer(
+                R.id.widget_btn_focus_chrono,
+                android.os.SystemClock.elapsedRealtime() + data.focusTimeLeftSec * 1000L,
+                label, true
+            )
+            views.setChronometerCountDown(R.id.widget_btn_focus_chrono, true)
+            views.setViewVisibility(R.id.widget_btn_focus_chrono, View.VISIBLE)
+            views.setViewVisibility(R.id.widget_btn_focus_text, View.GONE)
+            views.setViewVisibility(R.id.widget_btn_focus_img, View.GONE)
+        } else {
+            views.setViewVisibility(R.id.widget_btn_focus_chrono, View.GONE)
+        }
+    }
+
+    /**
+     * شارة المراجعة المستحقة من بنك الأخطاء: العدد الحقيقي
+     * ونقرته تفتح جلسة مراجعة الأخطاء مباشرة (mistakes_review).
+     */
+    private fun bindMistakesBadge(
+        context: Context,
+        views: RemoteViews,
+        data: WidgetData,
+        kind: Int
+    ) {
+        val base = Widgets.REQUEST_CODE_BASE + kind * Widgets.REQUEST_CODE_KIND_STEP
+        views.setOnClickPendingIntent(
+            R.id.widget_stat_mistakes,
+            WidgetBindings.routePendingIntent(
+                context, WidgetRouter.ROUTE_MISTAKES_REVIEW,
+                "sy.medpro.watani.widget.RAFIQ_MISTAKES_K$kind", base + REQ_OFFSET_MISTAKES
+            )
+        )
     }
 
     /** إضافات الكبير: أهداف اليوم النصية وسطر التركيز بمفتاحيهما. */
-    private fun bindLargeExtras(views: RemoteViews, data: WidgetData, palette: RafiqPalette) {
+    private fun bindLargeExtras(
+        context: Context,
+        views: RemoteViews,
+        data: WidgetData,
+        kind: Int,
+        palette: RafiqPalette
+    ) {
         views.setViewVisibility(
             R.id.widget_goals_panel,
             if (data.settings.showGoals) View.VISIBLE else View.GONE
         )
-        if (data.settings.showGoals) bindGoalLines(views, data, palette)
-        views.setTextViewText(
-            R.id.widget_focus_text,
+        if (data.settings.showGoals) bindGoalLines(context, views, data, kind, palette)
+        val liveLine = if (data.focusIdle) {
             "تركيز اليوم: ${data.focusMinutes} دقيقة · ${rafiqSessionsText(data.focusSessions)}" +
                 " — الأسبوع: ${data.focusWeekMinutes} دقيقة"
+        } else {
+            val subject = data.focusSubject?.takeIf { it.isNotBlank() }
+                ?.let { " · $it" } ?: ""
+            RafiqWidgetMath.focusButtonText(
+                data.focusRunning, data.focusBreakPhase,
+                data.focusIdle, data.focusTimeLeftSec
+            ) + subject +
+                " — اليوم: ${data.focusMinutes} دقيقة · الأسبوع: ${data.focusWeekMinutes} دقيقة"
+        }
+        views.setTextViewText(
+            R.id.widget_focus_text,
+            liveLine + "\n" +
+                RafiqWidgetMath.streakWeekText(data.streakDays, data.weekActivity)
         )
+        // عدّاد حي أثناء الجريان يعرضه المشغّل نفسه بلا تحديثات.
+        if (data.focusRunning && !data.focusIdle) {
+            views.setChronometer(
+                R.id.widget_focus_chrono,
+                android.os.SystemClock.elapsedRealtime() + data.focusTimeLeftSec * 1000L,
+                "%s", true
+            )
+            views.setChronometerCountDown(R.id.widget_focus_chrono, true)
+            views.setViewVisibility(R.id.widget_focus_chrono, View.VISIBLE)
+            views.setTextColor(R.id.widget_focus_chrono, palette.accent)
+        } else {
+            views.setViewVisibility(R.id.widget_focus_chrono, View.GONE)
+        }
         views.setViewVisibility(
             R.id.widget_focus_row,
             if (data.settings.showFocus) View.VISIBLE else View.GONE
         )
     }
 
-    private fun bindGoalLines(views: RemoteViews, data: WidgetData, palette: RafiqPalette) {
+    private fun bindGoalLines(
+        context: Context,
+        views: RemoteViews,
+        data: WidgetData,
+        kind: Int,
+        palette: RafiqPalette
+    ) {
         val lineIds = listOf(
             R.id.widget_goal_line_1, R.id.widget_goal_line_2, R.id.widget_goal_line_3
         )
@@ -266,6 +360,11 @@ internal object RafiqWidgetBindings {
                 views.setTextViewText(viewId, (if (item.done) "✓ " else "○ ") + item.text)
                 views.setTextColor(viewId, if (item.done) palette.goalDone else palette.goalPending)
                 views.setViewVisibility(viewId, View.VISIBLE)
+                // 1.2.114: تأشير الهدف من الويدجت نفسه بنقرته.
+                views.setOnClickPendingIntent(
+                    viewId,
+                    WidgetGoalReceiver.togglePendingIntent(context, item.id, kind, index)
+                )
             }
         }
     }

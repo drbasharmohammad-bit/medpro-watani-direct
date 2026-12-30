@@ -94,14 +94,32 @@
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
-            <TextView
-                android:id="@+id/widget_day_label"
-                android:layout_width="wrap_content"
+            <FrameLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:singleLine="true"
-                android:text="يومك باختصار"
-                android:textColor="#8A7466"
-                android:textSize="12sp" />
+                android:layout_marginStart="8dp"
+                android:layout_weight="1">
+
+                <TextView
+                    android:id="@+id/widget_day_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:gravity="end"
+                    android:maxLines="1"
+                    android:text="يومك باختصار"
+                    android:textColor="#8A7466"
+                    android:textSize="12sp" />
+
+                <ImageView
+                    android:id="@+id/widget_greeting_img"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:contentDescription="@null"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+            </FrameLayout>
         </LinearLayout>
 
         <!-- الصف الرئيسي: العدّاد وحلقة هدف اليوم -->
@@ -268,6 +286,7 @@
             android:orientation="horizontal">
 
             <LinearLayout
+                android:id="@+id/widget_stat_cards"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -313,6 +332,7 @@
                 android:background="#E3D5BC" />
 
             <LinearLayout
+                android:id="@+id/widget_stat_mistakes"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -469,6 +489,16 @@
                     android:layout_gravity="center"
                     android:contentDescription="@null"
                     android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <Chronometer
+                    android:id="@+id/widget_btn_focus_chrono"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="monospace"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
                     android:visibility="gone" />
             </FrameLayout>
         </LinearLayout>

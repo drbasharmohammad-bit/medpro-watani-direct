@@ -119,7 +119,10 @@ data class DailyGoalSnapshot(
      * has not set one (surfaces then prompt him to set it). */
     val goal: Int,
     /** Questions answered today (the vault's own daily counter). */
-    val doneToday: Int
+    val doneToday: Int,
+    /** 1.2.114: نشاط كل يوم (yyyy-MM-dd ← أسئلة) لسلسلة الالتزام
+     * وأسبوع النشاط بالويدجت — نفس خريطة الخزنة الحقيقية. */
+    val dailyActivity: Map<String, Int> = emptyMap()
 ) {
     val hasBank: Boolean get() = bankTotal > 0
     val isManual: Boolean get() = manualGoal != null
@@ -177,7 +180,8 @@ object DailyGoalEngine {
             // 1.2.24: only the student's own target is ever shown
             // as his goal; the auto value stays a dialog suggestion.
             goal = manual ?: 0,
-            doneToday = stats.answeredToday
+            doneToday = stats.answeredToday,
+            dailyActivity = stats.dailyActivity
         )
     }
 

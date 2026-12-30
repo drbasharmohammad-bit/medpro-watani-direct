@@ -122,6 +122,8 @@ internal fun toggleQuizRuleOut(
     optIdx: Int
 ) {
     if (!isAnswered) {
+        // الشطب تفاعل مع السؤال: يصير الفعّال ويجري مؤقته.
+        activateQuizQuestion(session, index)
         val currentSet = session.ruledOutMap[index] ?: emptySet()
         val updatedSet = if (currentSet.contains(optIdx)) currentSet - optIdx else currentSet + optIdx
         session.ruledOutMap = session.ruledOutMap.toMutableMap().apply { put(index, updatedSet) }
@@ -141,19 +143,22 @@ internal fun handleQuizOptionTap(
     newAnswers[index] = optionIndex
     session.selectedAnswers = newAnswers
     session.questionTimes = session.questionTimes.toMutableMap().apply {
-        // زمن حل حقيقي من الساعة الرتيبة لحظة اللمس: إجابة
-        // قبل إتمام ثانية تسجل 0، لا 1 وهمية.
-        put(
-            index,
-            session.timerClock.elapsedSeconds(android.os.SystemClock.elapsedRealtime())
-        )
+        // زمن حل حقيقي لحظة اللمس (جزئي محفوظ + جارٍ إن كان
+        // فعّالاً): إجابة قبل إتمام ثانية تسجل 0، لا 1 وهمية.
+        put(index, quizAnswerSeconds(session, index))
     }
+    session.questionPartialTimes = session.questionPartialTimes - index
+    // 1.2.114: بعد الإجابة لا سؤال فعّالاً — زمن قراءة الشرح
+    // لا يُنسب للتالي؛ يبدأ مؤقته عند صعوده أو الشطب عليه.
+    activateQuizQuestion(session, null)
     // F-08: an empty correctIndices means the
     // question's key is invalid — the tap is
     // shown as selected above, but the question
     // is never graded, scored, or recorded.
     if (tap.correctIndices.isNotEmpty()) {
         recordQuizAttempt(session, tap, optionIndex, sectionSubject, meta)
+    } else {
+        sy.medpro.watani.ui.widget.Widgets.updateAll(session.core.context)
     }
 }
 
@@ -253,6 +258,9 @@ internal fun recordQuizAttempt(
                     )
                 )
             }
+            // 1.2.114: الويدجت يتحدث بعد كل إجابة (هدف اليوم
+            // والأخطاء المستحقة والسلسلة) بعد اكتمال التسجيل.
+            sy.medpro.watani.ui.widget.Widgets.updateAll(context)
         }
     }
 }

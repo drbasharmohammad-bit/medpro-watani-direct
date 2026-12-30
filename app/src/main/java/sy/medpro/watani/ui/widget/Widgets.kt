@@ -85,6 +85,16 @@ internal data class WidgetData(
     val focusMinutes: Int,
     val focusSessions: Int,
     val focusWeekMinutes: Int,
+    // 1.2.114: اسم الطبيب المسجل وتحيته، سلسلة الالتزام وأسبوع
+    // النشاط الحقيقيان، وحالة التركيز الحية.
+    val greetingText: String = "مرحباً بك زميلي الطبيب",
+    val streakDays: Int = 0,
+    val weekActivity: List<Int> = emptyList(),
+    val focusRunning: Boolean = false,
+    val focusBreakPhase: Boolean = false,
+    val focusIdle: Boolean = true,
+    val focusTimeLeftSec: Int = 0,
+    val focusSubject: String? = null,
     val settings: WidgetSettings,
     /** Chosen landmark index for today, or null in plain mode.
      * The landmark's NAME is never written on the widget at any
@@ -236,8 +246,36 @@ object Widgets {
             focusMinutes = focus.minutesToday,
             focusSessions = focus.sessionsToday,
             focusWeekMinutes = focus.minutesWeek,
+            greetingText = doctorGreetingText(context),
+            streakDays = RafiqWidgetMath.streakDays(snapshot.dailyActivity, LocalDate.now()),
+            weekActivity = RafiqWidgetMath.weekActivity(snapshot.dailyActivity, LocalDate.now()),
+            focusRunning = focus.isRunning,
+            focusBreakPhase = focus.phase == sy.medpro.watani.data.FocusPhase.BREAK,
+            focusIdle = focus.isIdle,
+            focusTimeLeftSec = focus.timeLeftSec,
+            focusSubject = focus.subject,
             settings = settings,
             landmarkIndex = landmarkIndex
+        )
+    }
+
+    /** تحية الطبيب المسجل: الاسم المحفوظ أولاً ثم اسم Google،
+     * بنفس مصدر الرئيسية وحلّها (ProfileNameStore). */
+    internal fun doctorGreetingText(context: Context): String {
+        val user = try {
+            com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        } catch (_: Exception) {
+            null
+        }
+        val name = sy.medpro.watani.data.ProfileNameStore.resolveName(
+            sy.medpro.watani.data.ProfileNameStore.savedName(context, user?.uid),
+            user?.displayName
+        )
+        val prefixed = name?.let {
+            sy.medpro.watani.data.ProfileNameStore.prefixedName(it)
+        }
+        return RafiqWidgetMath.greetingText(
+            prefixed, java.time.LocalTime.now().hour
         )
     }
 
@@ -255,6 +293,8 @@ object Widgets {
         val palette = RafiqWidgetBindings.paletteFor(context, data)
         views.setInt(R.id.widget_root, "setBackgroundResource", palette.rootBgRes)
         views.setTextColor(R.id.widget_countdown_title, palette.accent)
+        views.setTextViewText(R.id.widget_greeting, data.greetingText)
+        views.setTextColor(R.id.widget_greeting, palette.muted)
         views.setTextColor(R.id.widget_days, palette.accent)
         views.setTextColor(R.id.widget_days_unit, palette.ink)
         views.setTextColor(R.id.widget_chrono, palette.chronoText)

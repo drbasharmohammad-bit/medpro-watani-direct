@@ -168,6 +168,7 @@ internal fun ProfileContent(state: ProfileScreenState, onOpenRateCalc: () -> Uni
                         saveProfileToWorker(
                             state.scope,
                             ProfileSaveRequest(
+                                context = state.context,
                                 user = u,
                                 displayName = state.displayName,
                                 university = state.university,
@@ -215,6 +216,7 @@ internal fun ProfileContent(state: ProfileScreenState, onOpenRateCalc: () -> Uni
                         saveProfileToWorker(
                             state.scope,
                             ProfileSaveRequest(
+                                context = state.context,
                                 user = u,
                                 displayName = state.displayName,
                                 university = state.university,
@@ -660,6 +662,7 @@ internal fun ProfileSaveArea(isSavingProfile: Boolean, profileSaveMessage: Strin
 
 @Suppress("LongParameterList")
 internal class ProfileSaveRequest(
+    val context: android.content.Context,
     val user: FirebaseUser,
     val displayName: String,
     val university: String,
@@ -697,6 +700,8 @@ internal fun saveProfileToWorker(scope: CoroutineScope, request: ProfileSaveRequ
                 editor.putString("gender", request.gender)
             }
             editor.apply()
+            // 1.2.114: تحديث فوري لاسم الطبيب على الويدجت.
+            sy.medpro.watani.ui.widget.Widgets.updateAll(request.context)
             request.setMessage("تم الحفظ — سيظهر الاسم الجديد بالصدارة عند تحديثها")
         } else {
             request.setMessage("تعذر الحفظ — تحقق من الاتصال وحاول مجددًا")

@@ -380,6 +380,14 @@
                 <action android:name="sy.medpro.watani.action.FOCUS_FINISH" />
             </intent-filter>
         </receiver>
+        <!-- 1.2.114: تأشير أهداف اليوم من ويدجت رفيق ميد برو نفسه. -->
+        <receiver
+            android:name="sy.medpro.watani.ui.widget.WidgetGoalReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="sy.medpro.watani.action.WIDGET_TOGGLE_GOAL" />
+            </intent-filter>
+        </receiver>
         <!-- 1.2.30: the strong study alarm's full-screen page over
              the lock screen (opened only by the notification's
              full-screen intent). -->

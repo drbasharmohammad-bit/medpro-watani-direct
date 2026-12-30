@@ -317,7 +317,7 @@ class Release1289ProofTest {
                                 strips = strips
                             ),
                             store = EcgProgressStore(context),
-                            level = null, onLevel = {}, onStart = {}
+                            level = null, onLevel = {}, count = 10, onCount = {}, onStart = {}
                         )
                     }
                 }

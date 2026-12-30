@@ -90,6 +90,12 @@ class QuestionTimerClock {
         segmentStartMs = if (running) nowMs else null
     }
 
+    /** استعادة زمن محفوظ (جلسة/سؤال جزئي) ثم إكمال العدّ منه. */
+    fun restore(savedMs: Long, nowMs: Long, running: Boolean) {
+        accumulatedMs = savedMs.coerceAtLeast(0L)
+        segmentStartMs = if (running) nowMs else null
+    }
+
     /** استئناف العدّ إن كان متوقفاً. */
     fun resume(nowMs: Long) {
         if (segmentStartMs == null) segmentStartMs = nowMs
@@ -125,4 +131,41 @@ fun remainingSecondsUntil(deadlineMs: Long, nowMs: Long): Int {
     val leftMs = deadlineMs - nowMs
     if (leftMs <= 0L) return 0
     return ((leftMs + MILLIS_PER_SECOND - 1L) / MILLIS_PER_SECOND).toInt()
+}
+
+/**
+ * حسابات مؤقت الجلسة (1.2.114، شكوى المالك بصورة: الوقت 16ث
+ * والسرعة 11ث والمنجز 2/14): «وقت الجلسة» عدّاد تصاعدي ثابت
+ * لا يرجع أبداً، و«متوسط السؤال» من أزمنة الأسئلة المجابة فقط —
+ * المؤقت الجاري للسؤال الحالي وزمن قراءة الشرح لا يدخلان البسط،
+ * فلا يصعد المتوسط ثم يهبط مع كل إجابة كما كان.
+ */
+object QuizTimingMath {
+
+    private const val SECONDS_PER_MINUTE = 60
+    private const val MINUTES_PER_HOUR = 60
+
+    /**
+     * متوسط زمن السؤال المجاب (تقريب لأقرب ثانية)، أو null حين
+     * لا أزمنة محفوظة لمجاب بعد — العرض عندها شرطة لا صفر وهمي.
+     * [answeredTimes] أزمنة المجاب وحده؛ الجاري لا يُمرَّر أصلاً.
+     */
+    fun averageSeconds(answeredTimes: Collection<Int>): Int? {
+        val times = answeredTimes.filter { it >= 0 }
+        if (times.isEmpty()) return null
+        return (times.sum() + times.size / 2) / times.size
+    }
+
+    /** وقت الجلسة كما يُعرض: دقائق:ثوانٍ، وساعات عند بلوغها. */
+    fun formatSession(totalSeconds: Int): String {
+        val safe = totalSeconds.coerceAtLeast(0)
+        val seconds = safe % SECONDS_PER_MINUTE
+        val minutes = (safe / SECONDS_PER_MINUTE) % MINUTES_PER_HOUR
+        val hours = safe / (SECONDS_PER_MINUTE * MINUTES_PER_HOUR)
+        return if (hours > 0) {
+            "%d:%02d:%02d".format(java.util.Locale.ROOT, hours, minutes, seconds)
+        } else {
+            "%d:%02d".format(java.util.Locale.ROOT, minutes, seconds)
+        }
+    }
 }

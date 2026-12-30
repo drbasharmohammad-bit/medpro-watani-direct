@@ -176,3 +176,82 @@ internal fun ptbxlRrMs(peaks: List<Int>, fs: Int): List<Int> {
     if (fs <= 0) return emptyList()
     return peaks.zipWithNext { a, b -> ((b - a) * 1000.0 / fs).toInt() }
 }
+
+/** جلسة شرائط جارية محفوظة للاستئناف بعد المغادرة/قتل العملية. */
+internal data class PtbxlSavedSession(
+    val level: Int?,
+    val stripIds: List<String>,
+    val optionCodes: List<List<String>>,
+    val round: Int,
+    val score: Int,
+    val pickedCode: String?,
+    val missedCodes: List<String>
+) {
+    fun encode(): String = listOf(
+        level?.toString() ?: "",
+        round.toString(),
+        score.toString(),
+        pickedCode ?: "",
+        missedCodes.joinToString(","),
+        stripIds.joinToString(","),
+        optionCodes.joinToString("/") { it.joinToString(",") }
+    ).joinToString(";")
+
+    companion object {
+        fun decode(raw: String?): PtbxlSavedSession? {
+            val parts = raw?.split(";") ?: return null
+            if (parts.size != 7) return null
+            val stripIds = parts[5].split(",").filter { it.isNotBlank() }
+            val optionCodes = parts[6].split("/")
+                .map { group -> group.split(",").filter { it.isNotBlank() } }
+            val round = parts[1].toIntOrNull() ?: return null
+            val score = parts[2].toIntOrNull() ?: return null
+            if (stripIds.isEmpty() || optionCodes.size != stripIds.size) return null
+            if (round !in stripIds.indices) return null
+            return PtbxlSavedSession(
+                level = parts[0].toIntOrNull(),
+                stripIds = stripIds,
+                optionCodes = optionCodes,
+                round = round,
+                score = score,
+                pickedCode = parts[3].ifBlank { null },
+                missedCodes = parts[4].split(",").filter { it.isNotBlank() }
+            )
+        }
+    }
+}
+
+/** عدد الشرائط المتاحة لمستوى (أو الكل) — رقم حقيقي من الحزمة. */
+internal fun ptbxlAvailableCount(envelope: PtbxlEnvelope, level: Int?): Int =
+    envelope.usableStrips().count { level == null || (it.level ?: 1) == level }
+
+/** جلسات جاهزة حتمية: الشرائط مرتبة بالمستوى ثم المعرّف،
+ * مقسمة جلسات من عشرة يختار الطالب أيّاً منها. */
+internal fun ptbxlReadySessions(
+    envelope: PtbxlEnvelope,
+    sessionSize: Int = PTBXL_ROUNDS
+): List<List<PtbxlStripDto>> {
+    if (sessionSize <= 0) return emptyList()
+    return envelope.usableStrips()
+        .sortedWith(compareBy({ it.level ?: 1 }, { it.id ?: "" }))
+        .chunked(sessionSize)
+}
+
+/** إعادة بناء سؤال محفوظ بخياراته نفسها عند الاستئناف. */
+internal fun ptbxlQuestionFromCodes(
+    envelope: PtbxlEnvelope,
+    strip: PtbxlStripDto,
+    optionCodes: List<String>
+): PtbxlQuestion? {
+    val correct = envelope.diagnosis(strip.code) ?: return null
+    val options = optionCodes.mapNotNull { envelope.diagnosis(it) }
+    if (options.none { it.code == correct.code } || options.size < 2) return null
+    return PtbxlQuestion(strip = strip, correct = correct, options = options)
+}
+
+/** حجم حزمة الشرائط كما يُعرض على زر التحميل الصريح. */
+internal fun ptbxlPackSizeText(bytes: Long?): String {
+    if (bytes == null || bytes <= 0) return "الحجم غير متاح دون اتصال"
+    val mb = bytes / 1_000_000.0
+    return String.format(java.util.Locale.US, "%.1f MB", mb)
+}

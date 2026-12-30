@@ -76,6 +76,69 @@ object RafiqWidgetMath {
     /** نسبة هدف اليوم الحقيقية 0..100 (صفر بلا هدف مضبوط). */
     fun goalPercent(doneToday: Int, target: Int?): Int =
         if (target == null) 0 else CountdownMath.progressPercent(doneToday, target)
+
+    private const val WEEK_DAYS = 7
+    private const val NOON_HOUR = 12
+
+    /** تحية الوقت + اسم الطبيب كما بالرئيسية (د. الاسم). */
+    fun greetingText(prefixedName: String?, hourOfDay: Int): String {
+        val greeting = if (hourOfDay < NOON_HOUR) "صباح الخير" else "مساء الخير"
+        return if (prefixedName.isNullOrBlank()) {
+            "مرحباً بك زميلي الطبيب"
+        } else {
+            "$greeting، $prefixedName"
+        }
+    }
+
+    /**
+     * سلسلة الالتزام الحقيقية: أيام متتالية فيها نشاط، تنتهي
+     * اليوم أو أمس (اليوم لم ينتهِ بعد فلا تنكسر السلسلة صباحاً).
+     */
+    fun streakDays(activity: Map<String, Int>, today: java.time.LocalDate): Int {
+        var cursor = if ((activity[today.toString()] ?: 0) > 0) {
+            today
+        } else {
+            today.minusDays(1)
+        }
+        var streak = 0
+        while ((activity[cursor.toString()] ?: 0) > 0) {
+            streak++
+            cursor = cursor.minusDays(1)
+        }
+        return streak
+    }
+
+    /** نشاط آخر 7 أيام (الأقدم أولاً، اليوم آخراً) بأعداد حقيقية. */
+    fun weekActivity(activity: Map<String, Int>, today: java.time.LocalDate): List<Int> =
+        (WEEK_DAYS - 1 downTo 0).map { offset ->
+            activity[today.minusDays(offset.toLong()).toString()] ?: 0
+        }
+
+    /** سطر السلسلة والأسبوع: نقاط الأيام النشطة ومجموع أسئلته. */
+    fun streakWeekText(streak: Int, week: List<Int>): String {
+        val dots = week.joinToString("") { if (it > 0) "●" else "○" }
+        val streakText = when (streak) {
+            0 -> "ابدأ سلسلتك اليوم"
+            1 -> "سلسلة يوم واحد"
+            2 -> "سلسلة يومين"
+            else -> "سلسلة $streak أيام"
+        }
+        return "$streakText · أسبوعك $dots ${week.sum()} سؤالاً"
+    }
+
+    /** نص زر التركيز بحالته الحية (جارٍ/استراحة/متوقف/خامل). */
+    fun focusButtonText(running: Boolean, breakPhase: Boolean, idle: Boolean, timeLeftSec: Int): String {
+        val clock = "%02d:%02d".format(
+            java.util.Locale.ROOT, timeLeftSec / 60, timeLeftSec % 60
+        )
+        return when {
+            idle -> "تركيز 25 دقيقة"
+            running && breakPhase -> "استراحة $clock"
+            running -> "تركيز جارٍ $clock"
+            breakPhase -> "استراحة متوقفة $clock"
+            else -> "تركيز متوقف $clock"
+        }
+    }
 }
 
 /** لوحة ألوان سطح واحد — كل نصوص الويدجت تُلوَّن منها برمجيًا. */
