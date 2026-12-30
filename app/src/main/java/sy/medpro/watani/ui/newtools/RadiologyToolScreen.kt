@@ -162,13 +162,6 @@ internal data class TapOverlay(
     val locked: Boolean = false
 )
 
-/** Outcome of judging one tap against the pinned hit zone (pure — no state). */
-private data class TapOutcome(
-    val hit: Boolean?,
-    val points: Int,
-    val proximity: sy.medpro.watani.data.RadiologyProximity
-)
-
 /**
  * Mutable play state for one radiology case: tap, diagnosis, image
  * loading and score. Kept in one holder so the phase composables
@@ -442,6 +435,7 @@ private fun RadiologyViewerPhase(
     }
 }
 
+@Suppress("LongMethod", "CyclomaticComplexMethod") // 1.2.114 viewer: pinch/pan/tap/lock/reveal branches are the viewer
 @Composable
 internal fun ZoomableViewer(
     theme: NewToolTheme,

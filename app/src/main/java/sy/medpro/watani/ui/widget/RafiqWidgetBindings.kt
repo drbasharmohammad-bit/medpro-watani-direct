@@ -21,7 +21,9 @@ import sy.medpro.watani.data.WidgetQuickAction
  * بدل اختيار الأزرار السريعة القديم — الاختيار المحفوظ يبقى
  * بالمخزن بلا حذف.
  */
-internal object RafiqWidgetBindings {
+internal @Suppress("TooManyFunctions") // 1.2.114 widget bindings per surface
+object RafiqWidgetBindings {
+    private const val MILLIS_PER_SECOND = 1000L
 
     private const val BRAND_SP_MEDIUM = 15f
     private const val BRAND_SP_LARGE = 16f
@@ -254,7 +256,7 @@ internal object RafiqWidgetBindings {
             val label = if (data.focusBreakPhase) "استراحة %s" else "تركيز جارٍ %s"
             views.setChronometer(
                 R.id.widget_btn_focus_chrono,
-                android.os.SystemClock.elapsedRealtime() + data.focusTimeLeftSec * 1000L,
+                android.os.SystemClock.elapsedRealtime() + data.focusTimeLeftSec * MILLIS_PER_SECOND,
                 label, true
             )
             views.setChronometerCountDown(R.id.widget_btn_focus_chrono, true)
@@ -273,7 +275,7 @@ internal object RafiqWidgetBindings {
     private fun bindMistakesBadge(
         context: Context,
         views: RemoteViews,
-        data: WidgetData,
+        @Suppress("UnusedParameter") data: WidgetData,
         kind: Int
     ) {
         val base = Widgets.REQUEST_CODE_BASE + kind * Widgets.REQUEST_CODE_KIND_STEP
@@ -320,7 +322,7 @@ internal object RafiqWidgetBindings {
         if (data.focusRunning && !data.focusIdle) {
             views.setChronometer(
                 R.id.widget_focus_chrono,
-                android.os.SystemClock.elapsedRealtime() + data.focusTimeLeftSec * 1000L,
+                android.os.SystemClock.elapsedRealtime() + data.focusTimeLeftSec * MILLIS_PER_SECOND,
                 "%s", true
             )
             views.setChronometerCountDown(R.id.widget_focus_chrono, true)

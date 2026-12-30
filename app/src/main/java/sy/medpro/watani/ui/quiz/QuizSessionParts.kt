@@ -1,4 +1,7 @@
+@file:Suppress("TooManyFunctions") // 1.2.114 session state + timer/restore effects, one contract
 package sy.medpro.watani.ui.quiz
+
+private const val MILLIS_PER_SECOND = 1000L
 
 import android.content.Context
 import android.os.SystemClock
@@ -108,7 +111,7 @@ internal class QuizDerivedStats(
 internal class QuizSessionState(
     val core: QuizSessionCore,
     answers: QuizAnswerStates,
-    ui: QuizUiStates,
+    @Suppress("UnusedParameter") ui: QuizUiStates,
     val keys: QuizDerivedKeys,
     val stats: QuizDerivedStats
 ) {
@@ -234,7 +237,7 @@ internal fun activateQuizQuestion(session: QuizSessionState, index: Int?) {
         return
     }
     val savedPartial = session.questionPartialTimes[index] ?: 0
-    session.timerClock.restore(savedPartial * 1000L, now, running = session.isResumed)
+    session.timerClock.restore(savedPartial * MILLIS_PER_SECOND, now, running = session.isResumed)
     session.activeQuestionTimerSeconds = savedPartial
 }
 
@@ -257,6 +260,7 @@ internal fun QuizInitEffect(session: QuizSessionState) {
     }
 }
 
+@Suppress("LongMethod", "CyclomaticComplexMethod") // 1.2.114 restore/timer state machine branches
 @Composable
 internal fun QuizRestoreEffect(session: QuizSessionState) {
     val context = session.core.context
@@ -298,7 +302,7 @@ internal fun QuizRestoreEffect(session: QuizSessionState) {
             session.questionPartialTimes = mergedPartials
             if (saved.sessionSeconds > session.sessionTimerSeconds) {
                 session.sessionClock.restore(
-                    saved.sessionSeconds * 1000L,
+                    saved.sessionSeconds * MILLIS_PER_SECOND,
                     SystemClock.elapsedRealtime(),
                     running = false
                 )
@@ -457,6 +461,7 @@ internal fun QuizPersistEffect(session: QuizSessionState) {
  * وهمي بعدها. النبضة هنا للعرض فقط (ربع ثانية) — الرقم
  * نفسه محسوب من الساعة لحظة عرضه وتسجيله.
  */
+@Suppress("LongMethod", "CyclomaticComplexMethod") // 1.2.114 restore/timer state machine branches
 @Composable
 internal fun QuizTimerEffect(session: QuizSessionState, questions: List<QuestionDto>) {
     val context = session.core.context
@@ -583,7 +588,7 @@ internal class QuizSourceMeta(
 internal fun rememberQuizDerived(
     questions: List<QuestionDto>,
     answers: QuizAnswerStates,
-    ui: QuizUiStates,
+    @Suppress("UnusedParameter") ui: QuizUiStates,
     meta: QuizSourceMeta
 ): Pair<QuizDerivedKeys, QuizDerivedStats> {
     val keys = rememberQuizKeys(questions, answers, meta)
@@ -651,7 +656,7 @@ internal fun rememberQuizKeys(
 @Composable
 internal fun rememberQuizStats(
     answers: QuizAnswerStates,
-    ui: QuizUiStates,
+    @Suppress("UnusedParameter") ui: QuizUiStates,
     score: Int
 ): QuizDerivedStats {
     var selectedAnswers by answers.answers

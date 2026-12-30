@@ -33,7 +33,9 @@ import kotlin.math.ceil
 enum class RafiqSurface { PAPER, NIGHT, PHOTO }
 
 /** منطق الرفيق الصافي (يُختبر وحدويًا). */
+@Suppress("TooManyFunctions") // 1.2.114 widget math: greeting/streak/week/focus
 object RafiqWidgetMath {
+    private const val SECONDS_PER_MINUTE = 60
 
     private const val PLURAL_DAYS_MIN = 3L
     private const val PLURAL_DAYS_MAX = 10L
@@ -129,7 +131,7 @@ object RafiqWidgetMath {
     /** نص زر التركيز بحالته الحية (جارٍ/استراحة/متوقف/خامل). */
     fun focusButtonText(running: Boolean, breakPhase: Boolean, idle: Boolean, timeLeftSec: Int): String {
         val clock = "%02d:%02d".format(
-            java.util.Locale.ROOT, timeLeftSec / 60, timeLeftSec % 60
+            java.util.Locale.ROOT, timeLeftSec / SECONDS_PER_MINUTE, timeLeftSec % SECONDS_PER_MINUTE
         )
         return when {
             idle -> "تركيز 25 دقيقة"

@@ -31,6 +31,7 @@ class WidgetGoalReceiver : BroadcastReceiver() {
         const val ACTION_TOGGLE_GOAL = "sy.medpro.watani.action.WIDGET_TOGGLE_GOAL"
         const val EXTRA_GOAL_ID = "goal_id"
         private const val REQ_GOAL_BASE = 7300
+        private const val REQ_GOAL_KIND_STEP = 10
 
         fun togglePendingIntent(
             context: Context,
@@ -46,7 +47,7 @@ class WidgetGoalReceiver : BroadcastReceiver() {
             }
             return PendingIntent.getBroadcast(
                 context,
-                REQ_GOAL_BASE + kind * 10 + index,
+                REQ_GOAL_BASE + kind * REQ_GOAL_KIND_STEP + index,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )

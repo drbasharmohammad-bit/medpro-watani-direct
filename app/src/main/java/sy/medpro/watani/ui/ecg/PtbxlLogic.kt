@@ -1,4 +1,4 @@
-@file:Suppress("ReturnCount", "MagicNumber") // 1.2.85 new-feature UI/logic bundles; reviewed against detekt report.
+@file:Suppress("TooManyFunctions", "ReturnCount", "MagicNumber") // 1.2.85 new-feature UI/logic bundles; reviewed against detekt report.
 
 package sy.medpro.watani.ui.ecg
 

@@ -302,6 +302,7 @@ private fun PtbxlSession(envelope: PtbxlEnvelope, store: EcgProgressStore) {
 
 /** مركز جلسات بنك الشرائط (1.2.114): استئناف، بدء بمستوى وعدد،
  * جلسات جاهزة، وقائمة كل الشرائط — بلا تسريب التشخيص. */
+@Suppress("LongMethod") // 1.2.114 session center: resume/start/ready/all-strips one surface
 @Composable
 private fun PtbxlSessionCenter(state: PtbxlSessionState, store: EcgProgressStore) {
     val envelope = state.envelope

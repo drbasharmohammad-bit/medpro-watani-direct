@@ -304,6 +304,8 @@ object QuizProgressStore {
     // shape (quizzes -> answers/ruledOut objects); accepted and
     // recorded as debt in RELEASE_1_2_71.md.
     @Suppress("NestedBlockDepth")
+    @Suppress("CyclomaticComplexMethod") // 1.2.114 saved times/partials/session fields
+
     private fun parseBook(raw: String): MutableMap<String, QuizProgress> = try {
         val out = mutableMapOf<String, QuizProgress>()
         val quizzes = JSONObject(raw).optJSONObject("quizzes")

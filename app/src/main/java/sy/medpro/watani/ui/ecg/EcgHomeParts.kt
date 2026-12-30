@@ -1,3 +1,4 @@
+@file:Suppress("TooManyFunctions") // 1.2.114 one ECG contract
 package sy.medpro.watani.ui.ecg
 
 import androidx.compose.foundation.clickable
