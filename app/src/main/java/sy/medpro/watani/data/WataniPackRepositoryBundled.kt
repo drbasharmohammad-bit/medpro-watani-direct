@@ -1,3 +1,4 @@
+@file:Suppress("TooGenericExceptionCaught", "SwallowedException") // 1.2.114 bundled pack fallback
 package sy.medpro.watani.data
 
 import kotlinx.coroutines.Dispatchers
