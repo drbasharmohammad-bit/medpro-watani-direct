@@ -48,6 +48,18 @@ object ArabicSearchNormalize {
         return s.lowercase()
     }
 
+    /** نص الفهرسة: المطبّع + صور بلا لواصق (والرئة ← رئه)
+     * حتى يجد الاستعلام الكلمة ولو التصقت بها واو/أل. */
+    fun expandForIndex(raw: String): String {
+        val normalized = normalize(raw)
+        val variants = normalized.split(Regex("[^\\p{L}\\p{N}]+"))
+            .flatMap { token ->
+                listOf(token.removePrefix("وال"), token.removePrefix("ال"), token.removePrefix("و"))
+            }
+            .filter { it.length >= 2 }
+        return normalized + " " + variants.joinToString(" ")
+    }
+
     /** استعلام FTS5 آمن: كلمات مطبّعة، كلها مطلوبة، ببادئة. */
     fun ftsQuery(raw: String): String? {
         val terms = normalize(raw)
@@ -101,7 +113,7 @@ class QuestionSearchIndex(context: Context, dbName: String? = DB_NAME) {
                 for (d in docs) {
                     stmt.reset()
                     stmt.clearBindings()
-                    stmt.bindText(1, ArabicSearchNormalize.normalize(d.text + " " + d.options.joinToString(" ")))
+                    stmt.bindText(1, ArabicSearchNormalize.expandForIndex(d.text + " " + d.options.joinToString(" ")))
                     stmt.bindText(2, ArabicSearchNormalize.normalize(d.subject))
                     stmt.bindText(3, ArabicSearchNormalize.normalize(d.topic))
                     stmt.bindText(4, d.qid)
