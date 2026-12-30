@@ -99,6 +99,7 @@ fun PtbxlTrainerScreen(store: EcgProgressStore, onBack: () -> Unit) {
 
     EcgSubScaffold(title = sy.medpro.watani.data.tr("بنك الشرائط الحقيقية"), onBack = onBack) {
         CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
+          Column {
             PtbxlPackBanner(
                 packState = packState,
                 downloadedComplete = downloadedComplete,
@@ -119,6 +120,7 @@ fun PtbxlTrainerScreen(store: EcgProgressStore, onBack: () -> Unit) {
                 )
                 else -> PtbxlSession(envelope!!, store)
             }
+          }
         }
     }
 }
