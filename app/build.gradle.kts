@@ -258,6 +258,9 @@ dependencies {
   // stays ours. MuPDF remains rejected (AGPL).
   implementation(libs.android.pdf.viewer)
   implementation(libs.kotlinx.coroutines.android)
+  // 1.2.114: SQLite مدمج مع FTS5 لبحث الأسئلة أوفلاين —
+  // SQLite النظام لا يحمل وحدة FTS5 (ثبت بمحاكي الإثبات).
+  implementation("io.requery:sqlite-android:3.45.0")
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.moshi.kotlin)
   implementation(libs.lottie.compose)
