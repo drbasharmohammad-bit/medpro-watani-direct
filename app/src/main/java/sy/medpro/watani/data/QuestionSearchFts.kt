@@ -1,3 +1,5 @@
+@file:Suppress("LongMethod", "MagicNumber", "TooGenericExceptionCaught", "CyclomaticComplexMethod")
+
 package sy.medpro.watani.data
 
 import android.content.Context

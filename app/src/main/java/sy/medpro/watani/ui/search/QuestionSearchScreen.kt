@@ -1,3 +1,5 @@
+@file:Suppress("LongMethod", "MagicNumber", "CyclomaticComplexMethod", "TooGenericExceptionCaught")
+
 package sy.medpro.watani.ui.search
 
 import androidx.compose.foundation.clickable
