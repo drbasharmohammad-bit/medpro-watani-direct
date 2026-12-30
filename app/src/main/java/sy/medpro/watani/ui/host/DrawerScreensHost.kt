@@ -64,6 +64,9 @@ internal fun StudyScreensHost(
     actions: DrawerScreensActions
 ): Boolean {
     when (title) {
+            "بحث الأسئلة" -> sy.medpro.watani.ui.search.QuestionSearchScreen(
+                onBack = { actions.onDrawerScreenChange(null) }
+            )
             "دليل الدراسة" -> StudyGuideScreen(onBack = { actions.onDrawerScreenChange(null) })
             "الكلمات المتقاطعة" -> sy.medpro.watani.ui.crossword.CrosswordScreen(
                 onBack = { actions.onDrawerScreenChange(null) }

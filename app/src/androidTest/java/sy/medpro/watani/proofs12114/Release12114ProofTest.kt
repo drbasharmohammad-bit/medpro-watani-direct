@@ -24,7 +24,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import sy.medpro.watani.data.QuestionSearchIndex
 import sy.medpro.watani.data.QuizTimingMath
+import sy.medpro.watani.data.SearchDoc
 import sy.medpro.watani.data.RadiologyHitMath
 import sy.medpro.watani.data.ToolTargetDto
 import sy.medpro.watani.ui.ecg.EcgCourseScreen
@@ -98,6 +100,26 @@ class Release12114ProofTest {
         }
         composeRule.onNodeWithText("كل الشرائط", substring = true).assertIsDisplayed()
         shoot("12114_3_strip_center.png")
+    }
+
+    @Test
+    fun fts5ArabicSearchRanked() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val index = QuestionSearchIndex(context, null)
+        index.rebuild(
+            listOf(
+                SearchDoc("1", "a.json", "صدرية", "التهاب", "إلتهاب الرئة الحاد عند طفل", listOf("مضاد حيوي", "مسكن"), 0, "شرح"),
+                SearchDoc("2", "a.json", "قلبية", "قصور", "قصور القلب الاحتقاني", listOf("مدر", "مسكن"), 0, "شرح"),
+                SearchDoc("3", "b.json", "صدرية", "ربو", "التهاب القصبات والرئة المزمن", listOf("بخاخ", "مسكن"), 0, "شرح")
+            ),
+            "proof"
+        )
+        assertEquals(3, index.count())
+        val hits = index.search("التهاب الرئه")
+        assertEquals(2, hits.size)
+        assertEquals("1", hits.first().doc.qid)
+        assertEquals(0, index.search("سكري").size)
+        index.close()
     }
 
     @Test
