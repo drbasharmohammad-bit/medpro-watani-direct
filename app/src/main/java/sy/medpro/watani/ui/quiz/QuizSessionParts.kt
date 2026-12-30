@@ -404,9 +404,11 @@ internal fun QuizPersistEffect(session: QuizSessionState) {
         session.progressRestored
     ) {
         if (!session.progressRestored) return@LaunchedEffect
-        if (session.selectedAnswers.isEmpty() && session.ruledOutMap.isEmpty() &&
-            session.lastVisibleQuestionKey == null && session.questionTimes.isEmpty()
-        ) return@LaunchedEffect
+        val nothingToSave = session.selectedAnswers.isEmpty() &&
+            session.ruledOutMap.isEmpty() &&
+            session.lastVisibleQuestionKey == null &&
+            session.questionTimes.isEmpty()
+        if (nothingToSave) return@LaunchedEffect
         val answersSnapshot = session.selectedAnswers
         val ruledOutSnapshot = session.ruledOutMap
         val positionSnapshot = session.lastVisibleQuestionKey
@@ -498,9 +500,9 @@ internal fun QuizTimerEffect(session: QuizSessionState, questions: List<Question
         } else {
             session.sessionClock.pause(now)
         }
-        if (resumed && !finished && activeIndex != null &&
-            activeIndex !in session.selectedAnswers
-        ) {
+        val questionRunning = resumed && !finished &&
+            activeIndex != null && activeIndex !in session.selectedAnswers
+        if (questionRunning) {
             session.timerClock.resume(now)
         } else {
             session.timerClock.pause(now)

@@ -195,6 +195,7 @@ internal class PtbxlSessionState(
         begin(strips.mapNotNull { ptbxlQuestion(envelope, it) })
     }
 
+    @Suppress("ReturnCount") // 1.2.114 missing strip/question exits
     fun resumeSaved(): Boolean {
         val session = saved ?: return false
         val byId = envelope.usableStrips().associateBy { it.id }

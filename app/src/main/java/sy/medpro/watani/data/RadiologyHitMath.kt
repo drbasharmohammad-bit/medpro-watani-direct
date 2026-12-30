@@ -37,7 +37,9 @@ object RadiologyHitMath {
         imageAspect: Double,
         displayedWidthDp: Double
     ): Verdict {
-        if (targetX == null || targetY == null || targetR == null || targetR <= 0.0) {
+        val unpinned = targetX == null || targetY == null ||
+            targetR == null || targetR <= 0.0
+        if (unpinned) {
             return Verdict(RadiologyProximity.UNPINNED, Double.NaN, 0.0)
         }
         val aspect = if (imageAspect > 0.0) imageAspect else 1.0

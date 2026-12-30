@@ -15,6 +15,7 @@ import sy.medpro.watani.data.DayGoalsStore
  */
 class WidgetGoalReceiver : BroadcastReceiver() {
 
+    @Suppress("ReturnCount") // 1.2.114 guard exits
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != ACTION_TOGGLE_GOAL) return
         val goalId = intent.getIntExtra(EXTRA_GOAL_ID, Int.MIN_VALUE)
