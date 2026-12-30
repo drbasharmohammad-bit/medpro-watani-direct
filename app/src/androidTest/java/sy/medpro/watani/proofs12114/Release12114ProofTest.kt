@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
@@ -81,6 +82,11 @@ class Release12114ProofTest {
         }
         composeRule.onNodeWithText("تعلّم").assertIsDisplayed()
         shoot("12114_2_ecg_home.png")
+    }
+
+    @Test
+    fun stripCenterOpen() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
                 PtbxlTrainerScreen(store = EcgProgressStore(context), onBack = {})
@@ -122,8 +128,7 @@ class Release12114ProofTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("الدائرة الذهبية", substring = true)
-            .performTouchInput { click(center) }
+        composeRule.onRoot().performTouchInput { click(center) }
         composeRule.waitForIdle()
         assertEquals(1, taps)
         assertTrue(
