@@ -175,7 +175,7 @@ private data class TapOutcome(
  * below stay small and the player stays a thin phase dispatcher
  * (detekt LongMethod / complexity).
  */
-private class RadiologyGameState(
+internal class RadiologyGameState(
     private val context: Context,
     private val case: ToolCaseDto,
     private val scope: CoroutineScope
