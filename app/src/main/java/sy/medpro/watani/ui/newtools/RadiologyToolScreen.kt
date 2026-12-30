@@ -454,7 +454,8 @@ internal fun ZoomableViewer(
 
     @Composable
     fun TapMarker() {
-        overlay.tap?.let { marker ->
+        if (overlay.tap != null || overlay.showHitZone) {
+            val marker = overlay.tap
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -480,6 +481,7 @@ internal fun ZoomableViewer(
                             )
                         }
                     }
+                    if (marker != null) {
                     val center = Offset(marker.x * size.width, marker.y * size.height)
                     val color = when (overlay.hit) {
                         true -> theme.good
@@ -499,6 +501,7 @@ internal fun ZoomableViewer(
                         center + Offset(0f, TAP_MARKER_CROSS_HALF_LENGTH),
                         strokeWidth = TAP_MARKER_STROKE_WIDTH
                     )
+                    }
                 }
             }
         }
