@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -111,6 +112,11 @@ class Release12115ProofTest {
         val exits = AtomicInteger(0)
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
+                // معالج جذر الهيكل: يحاكي BackNavHost بالتطبيق
+                // (سحب الشاشة التفصيلية عند جذر القسم).
+                androidx.activity.compose.BackHandler {
+                    exits.incrementAndGet()
+                }
                 DamascusImportantScreen(
                     onSubjectTopicClick = { _, _ -> },
                     onBack = { exits.incrementAndGet() }
@@ -162,11 +168,16 @@ class Release12115ProofTest {
         val exits = AtomicInteger(0)
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
+                androidx.activity.compose.BackHandler {
+                    exits.incrementAndGet()
+                }
                 RateCalcScreen(onBack = { exits.incrementAndGet() })
             }
         }
         composeRule.onNodeWithText("معدل السنوات").assertIsSelected()
-        composeRule.onNodeWithText("الاختصاصات").performClick()
+        composeRule.onNodeWithText("الاختصاصات")
+            .performScrollTo()
+            .performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("الاختصاصات").assertIsSelected()
         shoot("12115_5_ratecalc_tab.png")

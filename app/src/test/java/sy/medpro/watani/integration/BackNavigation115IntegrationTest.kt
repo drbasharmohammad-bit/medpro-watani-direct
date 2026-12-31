@@ -10,6 +10,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -157,6 +158,11 @@ class BackNavigation115IntegrationTest {
         val exits = AtomicInteger(0)
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
+                // معالج جذر الهيكل: يحاكي BackNavHost بالتطبيق
+                // (سحب الشاشة التفصيلية عند جذر القسم).
+                androidx.activity.compose.BackHandler {
+                    exits.incrementAndGet()
+                }
                 DamascusImportantScreen(
                     onSubjectTopicClick = { _, _ -> },
                     onBack = { exits.incrementAndGet() }
@@ -239,11 +245,16 @@ class BackNavigation115IntegrationTest {
         val exits = AtomicInteger(0)
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
+                androidx.activity.compose.BackHandler {
+                    exits.incrementAndGet()
+                }
                 RateCalcScreen(onBack = { exits.incrementAndGet() })
             }
         }
         composeRule.onNodeWithText("معدل السنوات").assertIsSelected()
-        composeRule.onNodeWithText("الاختصاصات").performClick()
+        composeRule.onNodeWithText("الاختصاصات")
+            .performScrollTo()
+            .performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("الاختصاصات").assertIsSelected()
 
