@@ -264,10 +264,38 @@ fun AuscultationTrainerScreen(onBack: () -> Unit) {
         }
     }
 
+    // 1.2.115: تاريخ تبويب الإصغاء (مكتبة/اختبار) — الرجوع
+    // من الاختبار يعود للمكتبة قبل الخروج من المدرب.
+    var tabHistory by remember { mutableStateOf<List<Int>>(emptyList()) }
+    var previousTab by remember { mutableIntStateOf(state.selectedTab) }
+    var suppressTabPush by remember { mutableStateOf(false) }
+    LaunchedEffect(state.selectedTab) {
+        if (state.selectedTab != previousTab) {
+            if (!suppressTabPush) {
+                tabHistory = sy.medpro.watani.ui.host
+                    .backStackPush(tabHistory, previousTab)
+            }
+            suppressTabPush = false
+            previousTab = state.selectedTab
+        }
+    }
+    val stepBack: () -> Unit = {
+        if (tabHistory.isNotEmpty()) {
+            suppressTabPush = true
+            state.selectedTab = tabHistory.last()
+            tabHistory = tabHistory.dropLast(1)
+        } else {
+            onBack()
+        }
+    }
+    androidx.activity.compose.BackHandler(enabled = tabHistory.isNotEmpty()) {
+        stepBack()
+    }
+
     Scaffold(
         topBar = {
             // Slim chrome (1.2.7): 48dp sub-bar instead of the 64dp block.
-            SlimSubBar(onBack = onBack) {
+            SlimSubBar(onBack = stepBack) {
                 SlimBarTitle("مدرب الإصغاء السريري")
             }
         }
