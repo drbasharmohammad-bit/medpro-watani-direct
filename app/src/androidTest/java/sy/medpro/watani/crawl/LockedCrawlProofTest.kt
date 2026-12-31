@@ -161,7 +161,14 @@ class LockedCrawlProofTest {
                             onCloseDrawer = {},
                             onCloseDrawerScreen = { drawerScreen = null },
                             onGoBack = {},
-                            onGoHomeTab = { currentTab = AppTab.HOME },
+                            onGoBackSection = {
+                                if (currentTab != AppTab.HOME) {
+                                    currentTab = AppTab.HOME
+                                    true
+                                } else {
+                                    false
+                                }
+                            },
                             onFinish = {}
                         )
                     )
