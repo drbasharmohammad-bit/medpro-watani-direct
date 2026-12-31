@@ -184,6 +184,7 @@ fun NightShiftSimulatorScreen(onBack: () -> Unit) {
 
 // 5. Lab Values Lab (مختبر القيم المخبرية المتقدم)
 @Composable
+@Suppress("LongMethod") // 1.2.115: back-step history added to this screen
 fun LabValuesLabScreen(onBack: () -> Unit) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -267,6 +268,7 @@ fun LabValuesLabScreen(onBack: () -> Unit) {
 internal val CALC_CATEGORIES: List<String> get() = CALC_CATEGORY_TITLES
 
 @Composable
+@Suppress("LongMethod") // 1.2.115: back-step history added to this screen
 fun ClinicalCalculatorsExpandedScreen(
     onBack: () -> Unit,
     initialCategory: String = CALC_CATEGORY_TITLES.first()

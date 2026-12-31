@@ -57,6 +57,7 @@ private const val TAB_REQUIRED = 3
 private val RATE_TABS = listOf("معدل السنوات", "الخمس والوطني", "التخرج والمفاضلة", "العلامة المطلوبة", "الاختصاصات")
 
 @Composable
+@Suppress("LongMethod") // 1.2.115: back-step history added to this screen
 fun RateCalcScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val inputs = remember { loadRateInputs(context) }

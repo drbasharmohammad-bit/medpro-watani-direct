@@ -118,7 +118,11 @@ fun OutbreakToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
         }
         return
     }
-    OutbreakCasePlayer(context = context, theme = theme, case = case, onExit = { selected = null }, onBack = { selected = null }, onOpenMistakes = onOpenMistakes)
+    OutbreakCasePlayer(
+        context = context, theme = theme, case = case,
+        onExit = { selected = null }, onBack = { selected = null },
+        onOpenMistakes = onOpenMistakes,
+    )
 }
 
 private enum class OutbreakPhase { ALERT, INTRO, STEPS, FINAL, REVEAL }

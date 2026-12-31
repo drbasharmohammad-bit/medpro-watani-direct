@@ -24,6 +24,7 @@ import sy.medpro.watani.ui.SlimBarTitle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@Suppress("LongMethod") // 1.2.115: back-step history added to this screen
 fun AnkiFlashcardScreen(onBack: () -> Unit, wrongOnly: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
     OfflineStudyVault.ensureInitialized(context)

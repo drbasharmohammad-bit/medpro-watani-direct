@@ -39,6 +39,7 @@ import sy.medpro.watani.data.withIo
  * القضية (images[] ذات file) تظهر في المقدمة إن وُجدت.
  */
 @Composable
+@Suppress("LongMethod") // 1.2.115: back-step history added to this screen
 fun ForensicToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
     val context = LocalContext.current
     val theme = appToolTheme()
