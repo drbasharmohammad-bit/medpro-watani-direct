@@ -22,14 +22,14 @@ internal fun BackNavHost(
     currentTab: AppTab,
     actions: BackNavActions
 ) {
-    // Back navigation + exit confirmation: the app
-    // used to have NO back handling at all, so the
-    // system back button finished the activity from
-    // anywhere — mid-quiz, mid-drawer-screen — and
-    // the app "exited randomly". Chain: close the
-    // drawer, close the drawer screen, leave the
-    // detail screen, go to Home, and only at Home
-    // ask "هل تريد تأكيد الخروج من التطبيق؟".
+    // Back navigation + exit confirmation (1.2.115):
+    // every layer steps back ONE screen — close the
+    // drawer, pop one drawer screen, pop one detail
+    // screen, then one bank-section/tab step — and
+    // only at the true root (Home, nothing behind it)
+    // ask "هل تريد تأكيد الخروج من التطبيق؟". Back
+    // never jumps to Home unless Home is genuinely
+    // the previous screen.
     var showExitConfirm by remember { mutableStateOf(false) }
     androidx.activity.compose.BackHandler {
         when {
@@ -38,7 +38,8 @@ internal fun BackNavHost(
             drawerOpen -> actions.onCloseDrawer()
             drawerScreen != null -> actions.onCloseDrawerScreen()
             screenState != ScreenState.Home -> actions.onGoBack()
-            currentTab != AppTab.HOME -> actions.onGoHomeTab()
+            actions.onGoBackSection() -> Unit
+            currentTab != AppTab.HOME -> Unit
             else -> showExitConfirm = true
         }
     }

@@ -185,11 +185,11 @@ private fun calculatorsScreensHost(title: String, actions: DrawerScreensActions)
             true
         }
         "محاكاة المناوبة الليلية" -> {
-            NightShiftSimulatorScreen(onBack = { actions.onDrawerScreenChange("غرفة الطوارئ") })
+            NightShiftSimulatorScreen(onBack = { actions.onDrawerScreenChange(null) })
             true
         }
         "محاكاة الامتحان" -> { ExamSimulationScreen(onBack = { actions.onDrawerScreenChange(null) }); true }
-        "حاسبة المعدل والمفاضلة" -> { RateCalcScreen(onBack = { actions.onDrawerScreenChange("الملف الشخصي") }); true }
+        "حاسبة المعدل والمفاضلة" -> { RateCalcScreen(onBack = { actions.onDrawerScreenChange(null) }); true }
         else -> false
     }
 }

@@ -58,7 +58,7 @@ internal fun drawerTitleAction(
         if (title == "تسجيل الخروج") {
             drawerSignOutAction(viewModel)
         } else if (title == "المريض الافتراضي") {
-            deps.onDrawerScreenChange(null)
+            deps.onClearDrawerScreens()
             viewModel.setTab(AppTab.CASES)
         } else if (title == "الاشتراك وتفعيل الحساب") {
         drawerActivationAction(title, context, deps)

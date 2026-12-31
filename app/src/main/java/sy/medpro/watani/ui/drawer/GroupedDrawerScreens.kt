@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -42,8 +43,23 @@ private fun GroupedTabs(
     titles: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,
-    content: @Composable () -> Unit
+    onBack: () -> Unit,
+    content: @Composable (onBack: () -> Unit) -> Unit
 ) {
+    // 1.2.115: تاريخ تبويبات المجموعة — الرجوع يعود
+    // للتبويب السابق الذي كان فيه الطالب قبل الخروج.
+    var tabHistory by remember { mutableStateOf<List<Int>>(emptyList()) }
+    val stepBack: () -> Unit = {
+        if (tabHistory.isNotEmpty()) {
+            onSelect(tabHistory.last())
+            tabHistory = tabHistory.dropLast(1)
+        } else {
+            onBack()
+        }
+    }
+    androidx.activity.compose.BackHandler(enabled = tabHistory.isNotEmpty()) {
+        stepBack()
+    }
     Column(modifier = Modifier.fillMaxSize()) {
         ScrollableTabRow(
             selectedTabIndex = selected,
@@ -53,7 +69,13 @@ private fun GroupedTabs(
             titles.forEachIndexed { index, title ->
                 Tab(
                     selected = selected == index,
-                    onClick = { onSelect(index) },
+                    onClick = {
+                        if (index != selected) {
+                            tabHistory = sy.medpro.watani.ui.host
+                                .backStackPush(tabHistory, selected)
+                            onSelect(index)
+                        }
+                    },
                     text = {
                         Text(sy.medpro.watani.data.tr(title),
                             fontWeight = if (selected == index) FontWeight.Bold else FontWeight.Medium,
@@ -63,7 +85,7 @@ private fun GroupedTabs(
                 )
             }
         }
-        Box(modifier = Modifier.weight(1f)) { content() }
+        Box(modifier = Modifier.weight(1f)) { content(stepBack) }
     }
 }
 
@@ -73,12 +95,13 @@ fun HeartAuscultationScreen(onBack: () -> Unit, initialTab: Int = 0) {
     GroupedTabs(
         titles = listOf("مدرب تخطيط القلب", "أطلس تخطيط القلب", "مدرب الإصغاء"),
         selected = selected,
-        onSelect = { selected = it }
-    ) {
+        onSelect = { selected = it },
+        onBack = onBack
+    ) { stepBack ->
         when (selected) {
-            0 -> EcgTrainerScreen(onBack = onBack)
-            1 -> OfflineEcgAtlasScreen(onBack = onBack)
-            else -> AuscultationTrainerScreen(onBack = onBack)
+            0 -> EcgTrainerScreen(onBack = stepBack)
+            1 -> OfflineEcgAtlasScreen(onBack = stepBack)
+            else -> AuscultationTrainerScreen(onBack = stepBack)
         }
     }
 }
@@ -100,11 +123,12 @@ fun LabsAndAbgScreen(
             "مختبر القيم المخبرية"
         ),
         selected = selected,
-        onSelect = { selected = it }
-    ) {
+        onSelect = { selected = it },
+        onBack = onBack
+    ) { stepBack ->
         when (selected) {
-            0 -> AbgLabScreen(onBack = onBack)
-            else -> LabValuesLabScreen(onBack = onBack)
+            0 -> AbgLabScreen(onBack = stepBack)
+            else -> LabValuesLabScreen(onBack = stepBack)
         }
     }
 }

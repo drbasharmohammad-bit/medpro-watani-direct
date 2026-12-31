@@ -101,7 +101,9 @@ internal class BackNavActions(
     val onCloseDrawer: () -> Unit,
     val onCloseDrawerScreen: () -> Unit,
     val onGoBack: () -> Unit,
-    val onGoHomeTab: () -> Unit,
+    /** 1.2.115: خطوة رجوع واحدة بأقسام البنك/التبويبات —
+     * true إن استُهلكت الخطوة، وfalse عند الجذر الحقيقي. */
+    val onGoBackSection: () -> Boolean,
     val onFinish: () -> Unit
 )
 
@@ -191,7 +193,10 @@ internal class DrawerActionDeps(
     val onCloseDrawer: () -> Unit,
     val onDrawerScreenChange: (String?) -> Unit,
     val onPaymentPage: () -> Unit,
-    val openToolOrDrawer: (String) -> Unit
+    val openToolOrDrawer: (String) -> Unit,
+    /** 1.2.115: إغلاق كل شاشات اللوحة دفعة واحدة (دخول تبويب
+     * من الدرج) — غير الرجوع خطوة الذي يسحب شاشة واحدة. */
+    val onClearDrawerScreens: () -> Unit = {}
 )
 
 /** The MainActivity-owned writes the drawer entry gates call. */

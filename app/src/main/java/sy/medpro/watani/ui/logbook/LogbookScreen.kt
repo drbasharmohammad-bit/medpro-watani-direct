@@ -87,13 +87,24 @@ fun LogbookScreen(onBack: () -> Unit) {
         onDispose { FirebaseAuth.getInstance().removeAuthStateListener(listener) }
     }
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("سجلّ حالاتي السريرية"), onBack = onBack) { padding ->
+    // 1.2.115: زر رجوع الشاشة العلوي أثناء تحرير إدخال
+    // يغلق المحرّر لقائمة السجل (بنفس إغلاقه الحافظ) —
+    // كان يخرج من السجل كله متجاوزاً القائمة.
+    val editorClose = remember { mutableStateOf<(() -> Unit)?>(null) }
+    DrawerScreenScaffold(
+        title = sy.medpro.watani.data.tr("سجلّ حالاتي السريرية"),
+        onBack = { editorClose.value?.invoke() ?: onBack() }
+    ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             val currentUser = user
             if (currentUser == null) {
                 LogbookSignedOutState()
             } else {
-                LogbookMain(context = context, user = currentUser)
+                LogbookMain(
+                    context = context,
+                    user = currentUser,
+                    onEditorCloseChange = { editorClose.value = it }
+                )
             }
         }
     }
@@ -141,7 +152,11 @@ private fun LogbookSignedOutState() {
 }
 
 @Composable
-private fun LogbookMain(context: Context, user: FirebaseUser) {
+private fun LogbookMain(
+    context: Context,
+    user: FirebaseUser,
+    onEditorCloseChange: ((() -> Unit)?) -> Unit = {}
+) {
     val scope = rememberCoroutineScope()
     val entries by LogbookRepository.entriesFlow.collectAsStateWithLifecycle()
     val syncInfo by LogbookRepository.syncInfo.collectAsStateWithLifecycle()
@@ -189,6 +204,7 @@ private fun LogbookMain(context: Context, user: FirebaseUser) {
             context = context,
             uid = user.uid,
             entry = editing,
+            onRegisterClose = onEditorCloseChange,
             onClose = {
                 state.editingId = null
                 scope.launch { LogbookRepository.syncNow(context) }
@@ -384,9 +400,23 @@ private fun TemplatePickerDialog(onDismiss: () -> Unit, onPick: (String) -> Unit
  * بصمت فأزالته المراجعة المستقلة: كل تحرير يجب أن يصير «معلّقًا» حتمًا.
  */
 @Composable
-private fun LogbookEditor(context: Context, uid: String, entry: LogbookEntry, onClose: () -> Unit) {
+private fun LogbookEditor(
+    context: Context,
+    uid: String,
+    entry: LogbookEntry,
+    onClose: () -> Unit,
+    onRegisterClose: ((() -> Unit)?) -> Unit = {}
+) {
     val state = remember(entry.id) { LogbookEditorState(entry) }
     var confirmDelete by remember { mutableStateOf(false) }
+
+    // 1.2.115: تسجيل إغلاق المحرّر الحافظ لزر رجوع الشاشة.
+    androidx.compose.runtime.SideEffect {
+        onRegisterClose { logbookEditorClose(state, context, uid, onClose) }
+    }
+    DisposableEffect(Unit) {
+        onDispose { onRegisterClose(null) }
+    }
 
     // زر الرجوع النظامي يمر بـclose() نفسها (رمي المسودة الفارغة والتفريغ
     // الأخير) بدل تجاوزها لإغلاق الشاشة كلها.

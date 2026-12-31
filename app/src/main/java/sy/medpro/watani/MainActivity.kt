@@ -36,6 +36,7 @@ import sy.medpro.watani.ui.host.ActivationLossEffect
 import sy.medpro.watani.ui.host.ActivationPromptHost
 import sy.medpro.watani.ui.host.BackNavActions
 import sy.medpro.watani.ui.host.BackNavHost
+import sy.medpro.watani.ui.host.backStackPush
 import sy.medpro.watani.ui.host.BottomBarHost
 import sy.medpro.watani.ui.host.DrawerGateEffects
 import sy.medpro.watani.ui.host.rememberThemeModeState
@@ -365,6 +366,12 @@ class MainActivity : ComponentActivity() {
                 var bankSection by androidx.compose.runtime.saveable.rememberSaveable {
                     mutableStateOf(sy.medpro.watani.ui.home.BankSection.WATANI)
                 }
+                // 1.2.115: تاريخ أقسام البنك (وطني/جامعات/UWorld/
+                // حالات) بأرقامها — الرجوع من قسم يعود للقسم
+                // السابق الذي كان فيه الطالب، لا للرئيسية.
+                var bankSectionHistory by androidx.compose.runtime.saveable.rememberSaveable {
+                    mutableStateOf<List<Int>>(emptyList())
+                }
                 // min_version floor (build 1.2.3, protection phase 2):
                 // SUPERSEDED as the enforcement point by the phase-2
                 // hardening gate above (AppVersionGate): both read the
@@ -483,7 +490,20 @@ class MainActivity : ComponentActivity() {
                     // envelope of a previous subject is never shown).
                     var activeYearsEnvelope by remember { mutableStateOf<sy.medpro.watani.data.YearsEnvelope?>(null) }
                     var activeYearsPath by remember { mutableStateOf<String?>(null) }
-                    var drawerScreen by remember { mutableStateOf<String?>(null) }
+                    // 1.2.115: شاشات اللوحة الجانبية مكدّس، لا
+                    // خانة واحدة — فتح شاشة من شاشة (الملف
+                    // الشخصي ← حاسبة المعدل، أداة ← أخطائي)
+                    // يدفع السابقة، والرجوع يسحب خطوة واحدة
+                    // فيعود لها بدل القفز لما تحت الكل.
+                    var drawerStack by remember { mutableStateOf<List<String>>(emptyList()) }
+                    val drawerScreen = drawerStack.lastOrNull()
+                    fun changeDrawerScreen(title: String?) {
+                        drawerStack = if (title == null) {
+                            drawerStack.dropLast(1)
+                        } else {
+                            backStackPush(drawerStack, title)
+                        }
+                    }
                     // 1.2.77: a Girls screen must never survive
                     // leaving Girl mode — the drawer stays open
                     // across the toggle on purpose, so the stale
@@ -493,7 +513,7 @@ class MainActivity : ComponentActivity() {
                     var previousThemeMode by remember { mutableStateOf(themeMode) }
                     LaunchedEffect(themeMode) {
                         if (previousThemeMode == ThemeMode.GIRL && themeMode != ThemeMode.GIRL) {
-                            drawerScreen = null
+                            drawerStack = emptyList()
                         }
                         previousThemeMode = themeMode
                     }
@@ -520,7 +540,7 @@ class MainActivity : ComponentActivity() {
                         onGateMessage = { gateDialogMessage = it },
                         onPendingDrawer = { pendingDrawer = it },
                         onShowActivationPrompt = { showActivationPrompt = true },
-                        onDrawerScreen = { drawerScreen = it }
+                        onDrawerScreen = { changeDrawerScreen(it) }
                     )
                     fun openRestrictedDrawer(title: String) =
                         openRestrictedDrawer(context, title, drawerGateEffects)
@@ -531,19 +551,19 @@ class MainActivity : ComponentActivity() {
                             var readerFullscreen by remember { mutableStateOf(false) }
                     val widgetRouteActions = WidgetRouteActions(
                         openToolOrDrawer = { openToolOrDrawer(it) },
-                        onDrawerScreen = { drawerScreen = it },
+                        onDrawerScreen = { changeDrawerScreen(it) },
                         requestTab = { requestTab(it) },
                         onMistakesReview = { mistakesAutoReview = true }
                     )
                     WidgetRouteEffect(widgetRouteActions)
-                    ActivationLossEffect(viewModel, uiState.currentTab) { drawerScreen = null }
+                    ActivationLossEffect(viewModel, uiState.currentTab) { drawerStack = emptyList() }
                     CasesSyncEffect(viewModel, downloadedSections, casesList) { casesList = it }
                     val drawerScreensState = DrawerScreensState(
                         mistakesAutoReview = mistakesAutoReview,
                         tipsInitialSubject = tipsInitialSubject
                     )
                     val drawerScreensActions = DrawerScreensActions(
-                        onDrawerScreenChange = { drawerScreen = it },
+                        onDrawerScreenChange = { changeDrawerScreen(it) },
                         onMistakesAutoReviewChange = { mistakesAutoReview = it },
                         onTipsSubjectChange = { tipsInitialSubject = it },
                         onShowActivationPrompt = { showActivationPrompt = true },
@@ -570,7 +590,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onOpenDrawerScreen = { title ->
                             if (title == "زوادة الطالب") tipsInitialSubject = null
-                            drawerScreen = title
+                            changeDrawerScreen(title)
                         },
                         onReaderFullscreenChange = { readerFullscreen = it }
                     )
@@ -584,7 +604,13 @@ class MainActivity : ComponentActivity() {
                             activeSubjectEnvelope = null
                             viewModel.openSubject(path, name)
                         },
-                        onBankSectionChange = { bankSection = it }
+                        onBankSectionChange = { section ->
+                            if (section != bankSection) {
+                                bankSectionHistory =
+                                    backStackPush(bankSectionHistory, bankSection.ordinal)
+                                bankSection = section
+                            }
+                        }
                     )
                     val detailHostState = DetailHostState(
                         uiState = uiState,
@@ -601,7 +627,7 @@ class MainActivity : ComponentActivity() {
                         onYearsPath = { activeYearsPath = it },
                         onOpenTips = { subjectName ->
                             tipsInitialSubject = subjectName
-                            drawerScreen = "زوادة الطالب"
+                            changeDrawerScreen("زوادة الطالب")
                         }
                     )
                     val gateDialogActions = GateDialogActions(
@@ -636,21 +662,43 @@ class MainActivity : ComponentActivity() {
                     )
                     val backNavActions = BackNavActions(
                         onCloseDrawer = { drawerOpen = false },
-                        onCloseDrawerScreen = { drawerScreen = null },
+                        onCloseDrawerScreen = { changeDrawerScreen(null) },
                         onGoBack = { viewModel.goBack() },
-                        onGoHomeTab = { viewModel.setTab(AppTab.HOME) },
+                        // 1.2.115: خطوة واحدة — قسم البنك السابق،
+                        // ثم التبويب السابق، ثم الرئيسية إن كانت
+                        // هي السابقة فعلاً (دخول بارد من ويدجت).
+                        onGoBackSection = {
+                            val bankFamily = uiState.currentTab == AppTab.BANK ||
+                                uiState.currentTab == AppTab.UNIVERSITIES ||
+                                uiState.currentTab == AppTab.UWORLD
+                            when {
+                                bankFamily && bankSectionHistory.isNotEmpty() -> {
+                                    bankSection = sy.medpro.watani.ui.home.BankSection
+                                        .entries[bankSectionHistory.last()]
+                                    bankSectionHistory = bankSectionHistory.dropLast(1)
+                                    true
+                                }
+                                viewModel.goBackTab() -> true
+                                uiState.currentTab != AppTab.HOME -> {
+                                    viewModel.resetToHomeTab()
+                                    true
+                                }
+                                else -> false
+                            }
+                        },
                         onFinish = { finish() }
                     )
                     val drawerActionDeps = DrawerActionDeps(
                         applyThemeMode = applyThemeMode,
                         onCloseDrawer = { drawerOpen = false },
-                        onDrawerScreenChange = { drawerScreen = it },
+                        onDrawerScreenChange = { changeDrawerScreen(it) },
                         onPaymentPage = {
                             pendingTab = null
                             pendingDrawer = null
                             showActivationPrompt = true
                         },
-                        openToolOrDrawer = { openToolOrDrawer(it) }
+                        openToolOrDrawer = { openToolOrDrawer(it) },
+                        onClearDrawerScreens = { drawerStack = emptyList() }
                     )
                     val drawerAction: (String) -> Unit = { title ->
                         drawerTitleAction(
@@ -747,7 +795,7 @@ class MainActivity : ComponentActivity() {
                                             girlMode = girlMode
                                         ),
                                         onSelectTab = { tab ->
-                                            if (requestTab(tab)) drawerScreen = null
+                                            if (requestTab(tab)) drawerStack = emptyList()
                                         }
                                     )
                                 }

@@ -51,6 +51,12 @@ fun MethodCourseScreen(
     var selectedLessonId by remember { mutableStateOf<String?>(null) }
     val selected = lessons.firstOrNull { it.id == selectedLessonId }
 
+    // 1.2.115: رجوع النظام من درس يعود لقائمة الدروس خطوة
+    // واحدة مثل زر الواجهة — كان يقفز لخارج الكورس كله.
+    androidx.activity.compose.BackHandler(enabled = selected != null) {
+        selectedLessonId = null
+    }
+
     if (selected != null) {
         MethodLessonDetail(
             envelope = envelope,

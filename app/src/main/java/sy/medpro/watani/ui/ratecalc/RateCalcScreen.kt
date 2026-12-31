@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,8 +67,22 @@ fun RateCalcScreen(onBack: () -> Unit) {
             RateCalcLogic.parseMark(inputs["year_avg_$i"] ?: "") ?: yearAverages[i]
         }
     )
+    // 1.2.115: تاريخ تبويبات الحاسبة — الرجوع للتبويب
+    // السابق قبل العودة للملف الشخصي.
+    var tabHistory by remember { mutableStateOf<List<Int>>(emptyList()) }
+    val stepBack: () -> Unit = {
+        if (tabHistory.isNotEmpty()) {
+            tab = tabHistory.last()
+            tabHistory = tabHistory.dropLast(1)
+        } else {
+            onBack()
+        }
+    }
+    androidx.activity.compose.BackHandler(enabled = tabHistory.isNotEmpty()) {
+        stepBack()
+    }
     // 1.2.102 — الحاسبة بالملف الشخصي فقط: بلا عدّاد ولا قفل.
-    DrawerScreenScaffold(title = RATE_CALC_TITLE, onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = RATE_CALC_TITLE, onBack = stepBack) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding)
                 .background(libScreenBackground()).padding(horizontal = 16.dp)
@@ -85,7 +100,13 @@ fun RateCalcScreen(onBack: () -> Unit) {
                 RATE_TABS.forEachIndexed { index, label ->
                     FilterChip(
                         selected = tab == index,
-                        onClick = { tab = index },
+                        onClick = {
+                            if (index != tab) {
+                                tabHistory = sy.medpro.watani.ui.host
+                                    .backStackPush(tabHistory, tab)
+                                tab = index
+                            }
+                        },
                         label = { Text(sy.medpro.watani.data.tr(label), fontWeight = FontWeight.Bold) }
                     )
                 }

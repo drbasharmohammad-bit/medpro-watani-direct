@@ -176,19 +176,34 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
         book = bookEntry?.file?.let { viewModel.loadMedBossBook(it) }
     }
     val topic = book?.topics?.firstOrNull { it.title == topicTitle }
+    // 1.2.115: تاريخ السلسلة (MedBoss/MiniBoss) — الرجوع
+    // من سلسلة يعود للسلسلة السابقة قبل الخروج من القسم.
+    var seriesHistory by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    // خطوة رجوع واحدة مشتركة بين زر الواجهة ورجوع النظام:
+    // موضوع ← كتاب ← سلسلة سابقة ← خروج. كان رجوع النظام
+    // يقفز خارج القسم كله من أي عمق.
+    val stepBack: () -> Unit = {
+        when {
+            topic != null -> { topicTitle = null; savePosition() }
+            bookEntry != null -> {
+                bookSubject = null; topicTitle = null; savePosition()
+            }
+            seriesHistory.isNotEmpty() -> {
+                seriesKey = seriesHistory.last()
+                seriesHistory = seriesHistory.dropLast(1)
+                bookSubject = null; topicTitle = null; savePosition()
+            }
+            else -> onBack()
+        }
+    }
+    androidx.activity.compose.BackHandler(
+        enabled = topic != null || bookEntry != null || seriesHistory.isNotEmpty()
+    ) { stepBack() }
 
     Scaffold(
         topBar = {
             SlimSubBar(
-                onBack = {
-                    when {
-                        topic != null -> { topicTitle = null; savePosition() }
-                        bookEntry != null -> {
-                            bookSubject = null; topicTitle = null; savePosition()
-                        }
-                        else -> onBack()
-                    }
-                },
+                onBack = stepBack,
                 containerColor = MaterialTheme.colorScheme.primary
             ) {
                 SlimBarTitle(
@@ -269,6 +284,10 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     index = index!!,
                     seriesKey = series.key,
                     onSeries = {
+                        if (it != seriesKey) {
+                            seriesHistory = sy.medpro.watani.ui.host
+                                .backStackPush(seriesHistory, seriesKey)
+                        }
                         seriesKey = it; bookSubject = null; topicTitle = null
                         savePosition()
                     },

@@ -129,9 +129,17 @@ fun DamascusImportantScreen(
     LaunchedEffect(Unit) {
         questions = withContext(Dispatchers.IO) { ImportantPacks.damascus(context) }
     }
+    // 1.2.115: الرجوع والمادة موسّعة يطويها أولاً خطوة
+    // واحدة، ثم يخرج لقسم الوطني — واجهة ونظاماً.
+    val stepBack: () -> Unit = {
+        if (expandedSubject != null) expandedSubject = null else onBack()
+    }
+    androidx.activity.compose.BackHandler(enabled = expandedSubject != null) {
+        expandedSubject = null
+    }
     Scaffold(
         topBar = {
-            SlimSubBar(onBack = onBack, containerColor = MaterialTheme.colorScheme.primary) {
+            SlimSubBar(onBack = stepBack, containerColor = MaterialTheme.colorScheme.primary) {
                 SlimBarTitle("أسئلة هامة جداً من دمشق")
             }
         }

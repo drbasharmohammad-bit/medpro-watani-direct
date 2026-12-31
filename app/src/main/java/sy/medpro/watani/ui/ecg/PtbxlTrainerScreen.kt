@@ -98,7 +98,32 @@ fun PtbxlTrainerScreen(store: EcgProgressStore, onBack: () -> Unit) {
         }
     }
 
-    EcgSubScaffold(title = sy.medpro.watani.data.tr("بنك الشرائط الحقيقية"), onBack = onBack) {
+    // 1.2.115: حالة الجلسة مرفوعة هنا ليخطو الرجوع (واجهة
+    // ونظام) داخل البنك خطوة خطوة: جلسة جارية ← مركز
+    // الجلسات، قائمة موسّعة ← المركز، والمركز ← كورس القلب.
+    var sessionState by remember { mutableStateOf<PtbxlSessionState?>(null) }
+    LaunchedEffect(envelope) {
+        val loaded = envelope
+        if (loaded != null && loaded.usableStrips().isNotEmpty() && sessionState == null) {
+            sessionState = PtbxlSessionState(loaded, store)
+        }
+    }
+    val stepBack: () -> Unit = {
+        val state = sessionState
+        when {
+            state != null && state.started -> state.backToCenter()
+            state != null && state.showAllStrips -> state.showAllStrips = false
+            state != null && state.showReadySessions -> state.showReadySessions = false
+            else -> onBack()
+        }
+    }
+    androidx.activity.compose.BackHandler(
+        enabled = sessionState?.let {
+            it.started || it.showAllStrips || it.showReadySessions
+        } == true
+    ) { stepBack() }
+
+    EcgSubScaffold(title = sy.medpro.watani.data.tr("بنك الشرائط الحقيقية"), onBack = stepBack) {
         CenteredContent(maxWidth = WidthBreakpoints.READING_MAX) {
           Column {
             PtbxlPackBanner(
@@ -119,7 +144,11 @@ fun PtbxlTrainerScreen(store: EcgProgressStore, onBack: () -> Unit) {
                     fontSize = 14.sp,
                     modifier = Modifier.padding(24.dp)
                 )
-                else -> PtbxlSession(envelope!!, store)
+                else -> sessionState?.let { PtbxlSession(it, envelope!!, store) }
+                    ?: CircularProgressIndicator(
+                        modifier = Modifier.padding(32.dp),
+                        color = MaterialTheme.colorScheme.primary
+                    )
             }
           }
         }
@@ -257,8 +286,11 @@ internal class PtbxlSessionState(
 /** One trainer session: start pane (level choice) → questions →
  * result. Panes are in PtbxlTrainerParts. */
 @Composable
-private fun PtbxlSession(envelope: PtbxlEnvelope, store: EcgProgressStore) {
-    val state = remember(store) { PtbxlSessionState(envelope, store) }
+private fun PtbxlSession(
+    state: PtbxlSessionState,
+    envelope: PtbxlEnvelope,
+    store: EcgProgressStore
+) {
     LaunchedEffect(envelope.version, envelope.count) {
         state.updateEnvelope(envelope)
     }

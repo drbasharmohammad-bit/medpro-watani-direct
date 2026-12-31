@@ -209,10 +209,49 @@ fun TopicSelectionScreen(
     val showDoctors = byDoctors && doctors.isNotEmpty()
     val showDamascus = byDamascus && damascusTopics.isNotEmpty() && !showDoctors
     val showYears = byYears && hasYearsView && !showDamascus && !showDoctors
+    // 1.2.115: تاريخ تصنيفات المادة (0 مواضيع، 1 سنوات،
+    // 2 دمشق هامة، 3 دكاترة) — الرجوع من تصنيف يعود
+    // للتصنيف السابق الذي كان فيه الطالب خطوة خطوة،
+    // ولا يخرج من المادة إلا من تصنيفها الأول. محفوظ
+    // مع حالة الشرائح فيبقى بعد الرجوع من اختبار.
+    var classificationHistory by androidx.compose.runtime.saveable.rememberSaveable(subjectName) {
+        mutableStateOf<List<Int>>(emptyList())
+    }
+    fun currentClassification(): Int = when {
+        showDoctors -> 3
+        showDamascus -> 2
+        showYears -> 1
+        else -> 0
+    }
+    fun applyClassification(target: Int) {
+        byYears = target == 1
+        byDamascus = target == 2
+        byDoctors = target == 3
+    }
+    fun selectClassification(target: Int) {
+        val current = currentClassification()
+        if (current != target) {
+            classificationHistory =
+                sy.medpro.watani.ui.host.backStackPush(classificationHistory, current)
+            applyClassification(target)
+        }
+    }
+    val stepBack: () -> Unit = {
+        if (classificationHistory.isNotEmpty()) {
+            val previous = classificationHistory.last()
+            classificationHistory = classificationHistory.dropLast(1)
+            applyClassification(previous)
+        } else {
+            onBack()
+        }
+    }
+    androidx.activity.compose.BackHandler(
+        enabled = classificationHistory.isNotEmpty()
+    ) { stepBack() }
     Scaffold(
         topBar = {
             // Slim chrome (1.2.7): 48dp sub-bar instead of the 64dp block.
-            SlimSubBar(onBack = onBack, containerColor = MaterialTheme.colorScheme.primary) {
+            SlimSubBar(onBack = stepBack, containerColor = MaterialTheme.colorScheme.primary) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Same canonical resolver as SectionCard (1.2.43)
                     // + the same unified fallback — the subject title
@@ -434,36 +473,28 @@ fun TopicSelectionScreen(
                                 if (!startInYears) {
                                     FilterChip(
                                         selected = !showYears && !showDamascus && !showDoctors,
-                                        onClick = {
-                                            byYears = false; byDamascus = false; byDoctors = false
-                                        },
+                                        onClick = { selectClassification(0) },
                                         label = { Text(sy.medpro.watani.data.tr("حسب المواضيع"), maxLines = 1) }
                                     )
                                 }
                                 if (hasYearsView) {
                                     FilterChip(
                                         selected = showYears,
-                                        onClick = {
-                                            byYears = true; byDamascus = false; byDoctors = false
-                                        },
+                                        onClick = { selectClassification(1) },
                                         label = { Text(sy.medpro.watani.data.tr("حسب السنوات"), maxLines = 1) }
                                     )
                                 }
                                 if (damascusTopics.isNotEmpty()) {
                                     FilterChip(
                                         selected = showDamascus,
-                                        onClick = {
-                                            byDamascus = true; byYears = false; byDoctors = false
-                                        },
+                                        onClick = { selectClassification(2) },
                                         label = { Text(sy.medpro.watani.data.tr("دمشق هامة"), maxLines = 1) }
                                     )
                                 }
                                 if (doctors.isNotEmpty()) {
                                     FilterChip(
                                         selected = showDoctors,
-                                        onClick = {
-                                            byDoctors = true; byYears = false; byDamascus = false
-                                        },
+                                        onClick = { selectClassification(3) },
                                         label = {
                                             Text(
                                                 sy.medpro.watani.data.ImportantPacks

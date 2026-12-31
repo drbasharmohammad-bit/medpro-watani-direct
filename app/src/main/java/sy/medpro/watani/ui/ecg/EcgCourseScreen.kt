@@ -112,7 +112,7 @@ fun EcgCourseScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             // Slim chrome (1.2.7): 48dp sub-bar instead of the 64dp block.
-            SlimSubBar(onBack = onBack) {
+            SlimSubBar(onBack = stepBack) {
                 SlimBarTitle("كورس القلب المصغّر")
             }
         }

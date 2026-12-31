@@ -80,6 +80,11 @@ fun ForensicToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
     }
 
     val case = selected
+    // 1.2.115: الرجوع من حالة مفتوحة يعود لقائمة الحالات
+    // خطوة واحدة (واجهة ونظاماً) — كان يخرج من الأداة كلها.
+    androidx.activity.compose.BackHandler(enabled = selected != null) {
+        selected = null
+    }
     if (case == null) {
         ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("المحقّق الشرعيّ"), points = 0, onBack = onBack) {
             ToolCaseList(
@@ -111,7 +116,7 @@ fun ForensicToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
         theme = theme,
         case = case,
         onExit = { selected = null },
-        onBack = onBack,
+        onBack = { selected = null },
         onOpenMistakes = onOpenMistakes
     )
 }

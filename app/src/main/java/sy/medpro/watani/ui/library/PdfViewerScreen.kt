@@ -141,6 +141,12 @@ fun PdfViewerScreen(args: PdfViewerArgs) {
         setSystemBarsVisible(true)
         showBars = true
     }
+    // 1.2.115: رجوع النظام خارج ملء الشاشة يغلق القارئ
+    // لشاشته السابقة مباشرة مثل زر الواجهة — كان يسقط
+    // لمعالج المضيف فيقفز فوق الشاشة السابقة أحياناً
+    // (درس كورس ← قائمة الكورسات متجاوزاً صفحة الكورس).
+    // معالج التظليل النصي يُركَّب بعده فيبقى له السبق.
+    BackHandler(enabled = !isFullscreen) { onBack() }
     // Landscape reading (Nov 2026, doctor's order): in landscape the
     // maroon top bar eats a big share of the short height, while
     // fullscreen lays the page out correctly — so landscape reading

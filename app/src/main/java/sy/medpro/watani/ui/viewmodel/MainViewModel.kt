@@ -152,6 +152,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         uiStateFlow.update {
             it.copy(
                 currentTab = tab,
+                // 1.2.115: التبويب السابق يُحفظ ليعود إليه رجوع
+                // النظام خطوة خطوة بدل القفز للرئيسية.
+                tabHistory = if (tab == it.currentTab) {
+                    it.tabHistory
+                } else {
+                    sy.medpro.watani.ui.host.backStackPush(it.tabHistory, it.currentTab)
+                },
+                backStack = emptyList(),
+                screenState = ScreenState.Home,
+                subjectYearsPath = null
+            )
+        }
+    }
+
+    /** رجوع خطوة بالتبويبات: للتبويب السابق فعلاً، وfalse إن
+     * لا سابق (عندها الرئيسية/الخروج قرار المستدعي). */
+    fun goBackTab(): Boolean {
+        val previous = uiStateFlow.value.tabHistory.lastOrNull() ?: return false
+        uiStateFlow.update {
+            it.copy(
+                currentTab = previous,
+                tabHistory = it.tabHistory.dropLast(1),
+                backStack = emptyList(),
+                screenState = ScreenState.Home,
+                subjectYearsPath = null
+            )
+        }
+        return true
+    }
+
+    /** تصفير أمني للرئيسية (فقدان التفعيل): بلا تاريخ رجوع
+     * يعيد الطالب لقسم مقفل. */
+    fun resetToHomeTab() {
+        uiStateFlow.update {
+            it.copy(
+                currentTab = AppTab.HOME,
+                tabHistory = emptyList(),
                 backStack = emptyList(),
                 screenState = ScreenState.Home,
                 subjectYearsPath = null
@@ -216,7 +253,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun navigateToHome() {
         uiStateFlow.update {
-            it.copy(backStack = emptyList(), screenState = ScreenState.Home, subjectYearsPath = null)
+            it.copy(
+                backStack = emptyList(),
+                tabHistory = emptyList(),
+                screenState = ScreenState.Home,
+                subjectYearsPath = null
+            )
         }
     }
 

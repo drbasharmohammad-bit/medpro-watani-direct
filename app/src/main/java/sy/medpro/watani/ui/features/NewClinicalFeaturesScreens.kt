@@ -58,21 +58,37 @@ import sy.medpro.watani.ui.theme.brandInk
 // 1. ABG & Electrolytes Lab (مختبر غازات الدم)
 @Composable
 fun AbgLabScreen(onBack: () -> Unit) {
-    BackHandler { onBack() }
     val inputs = remember { AbgInputState() }
     var selectedTab by remember { mutableIntStateOf(0) }
+    // 1.2.115: الرجوع من تبويب الاختبار للمحلّل قبل الخروج.
+    var tabHistory by remember { mutableStateOf<List<Int>>(emptyList()) }
+    val selectTab: (Int) -> Unit = { tab ->
+        if (tab != selectedTab) {
+            tabHistory = sy.medpro.watani.ui.host.backStackPush(tabHistory, selectedTab)
+            selectedTab = tab
+        }
+    }
+    val stepBack: () -> Unit = {
+        if (tabHistory.isNotEmpty()) {
+            selectedTab = tabHistory.last()
+            tabHistory = tabHistory.dropLast(1)
+        } else {
+            onBack()
+        }
+    }
+    BackHandler { stepBack() }
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("مختبر غازات الدم والشوارد (ABG Interpreter)"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("مختبر غازات الدم والشوارد (ABG Interpreter)"), onBack = stepBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             ScrollableTabRow(selectedTabIndex = selectedTab, containerColor = MaterialTheme.colorScheme.surface, edgePadding = 0.dp) {
                 Tab(
                     selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
+                    onClick = { selectTab(0) },
                     text = { Text(sy.medpro.watani.data.tr("محلل الغازات"), fontWeight = FontWeight.Bold, maxLines = 1) }
                 )
                 Tab(
                     selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
+                    onClick = { selectTab(1) },
                     text = { Text(sy.medpro.watani.data.tr("اختبار الغازات (Quiz)"), fontWeight = FontWeight.Bold, maxLines = 1) }
                 )
             }
@@ -169,23 +185,39 @@ fun NightShiftSimulatorScreen(onBack: () -> Unit) {
 // 5. Lab Values Lab (مختبر القيم المخبرية المتقدم)
 @Composable
 fun LabValuesLabScreen(onBack: () -> Unit) {
-    BackHandler { onBack() }
     var searchQuery by remember { mutableStateOf("") }
     var selectedTab by remember { mutableIntStateOf(0) }
+    // 1.2.115: الرجوع من تبويب الاختبار للقيم قبل الخروج.
+    var tabHistory by remember { mutableStateOf<List<Int>>(emptyList()) }
+    val selectTab: (Int) -> Unit = { tab ->
+        if (tab != selectedTab) {
+            tabHistory = sy.medpro.watani.ui.host.backStackPush(tabHistory, selectedTab)
+            selectedTab = tab
+        }
+    }
+    val stepBack: () -> Unit = {
+        if (tabHistory.isNotEmpty()) {
+            selectedTab = tabHistory.last()
+            tabHistory = tabHistory.dropLast(1)
+        } else {
+            onBack()
+        }
+    }
+    BackHandler { stepBack() }
     val labs = labValuesEntries
     val filteredLabs = labs.filter { it.first.contains(searchQuery) || it.third.contains(searchQuery) }
 
-    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("مختبر القيم المخبرية والتحاليل (Lab Values)"), onBack = onBack) { padding ->
+    DrawerScreenScaffold(title = sy.medpro.watani.data.tr("مختبر القيم المخبرية والتحاليل (Lab Values)"), onBack = stepBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             ScrollableTabRow(selectedTabIndex = selectedTab, containerColor = MaterialTheme.colorScheme.surface, edgePadding = 0.dp) {
                 Tab(
                     selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
+                    onClick = { selectTab(0) },
                     text = { Text(sy.medpro.watani.data.tr("القيم المخبرية"), fontWeight = FontWeight.Bold, maxLines = 1) }
                 )
                 Tab(
                     selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
+                    onClick = { selectTab(1) },
                     text = { Text(sy.medpro.watani.data.tr("اختبار المختبر (Quiz)"), fontWeight = FontWeight.Bold, maxLines = 1) }
                 )
             }
@@ -250,12 +282,30 @@ fun ClinicalCalculatorsExpandedScreen(
     }
     var selectedToolKey by remember { mutableStateOf<String?>(null) }
     val backToDirectory: () -> Unit = { selectedToolKey = null }
+    // 1.2.115: تاريخ فئات الحاسبات — الرجوع من فئة يعود
+    // للفئة السابقة قبل الخروج من الدليل.
+    var categoryHistory by remember { mutableStateOf<List<String>>(emptyList()) }
+    val selectCategory: (String) -> Unit = { category ->
+        if (category != selectedCalcCategory) {
+            categoryHistory = sy.medpro.watani.ui.host
+                .backStackPush(categoryHistory, selectedCalcCategory)
+            selectedCalcCategory = category
+        }
+    }
+    val directoryBack: () -> Unit = {
+        if (categoryHistory.isNotEmpty()) {
+            selectedCalcCategory = categoryHistory.last()
+            categoryHistory = categoryHistory.dropLast(1)
+        } else {
+            onBack()
+        }
+    }
 
     when (val key = selectedToolKey) {
         null -> CalculatorsDirectoryScreen(
-            onBack = onBack,
+            onBack = directoryBack,
             selectedCategory = selectedCalcCategory,
-            onSelectCategory = { selectedCalcCategory = it },
+            onSelectCategory = selectCategory,
             specsById = specsById,
             onOpenTool = { selectedToolKey = it }
         )
@@ -287,9 +337,9 @@ fun ClinicalCalculatorsExpandedScreen(
                 CalcSpecDetailScreen(spec = spec, onBack = backToDirectory)
             } else {
                 CalculatorsDirectoryScreen(
-                    onBack = onBack,
+                    onBack = directoryBack,
                     selectedCategory = selectedCalcCategory,
-                    onSelectCategory = { selectedCalcCategory = it },
+                    onSelectCategory = selectCategory,
                     specsById = specsById,
                     onOpenTool = { selectedToolKey = it }
                 )

@@ -244,12 +244,23 @@ fun BedsideDosingAndIcuSuiteScreen(
     initialTab: BedsideClinicalTab = BedsideClinicalTab.ICU_INFUSIONS,
     onBack: () -> Unit
 ) {
-    BackHandler { onBack() }
     var selectedTab by remember { mutableStateOf(initialTab) }
+    // 1.2.115: تاريخ ألواح الحاسبات — الرجوع للوح السابق
+    // خطوة خطوة قبل الخروج من الشاشة.
+    var tabHistory by remember { mutableStateOf<List<BedsideClinicalTab>>(emptyList()) }
+    val stepBack: () -> Unit = {
+        if (tabHistory.isNotEmpty()) {
+            selectedTab = tabHistory.last()
+            tabHistory = tabHistory.dropLast(1)
+        } else {
+            onBack()
+        }
+    }
+    BackHandler { stepBack() }
 
     DrawerScreenScaffold(
         title = sy.medpro.watani.data.tr("حاسبات العناية المشددة والسوائل والجرعات السريرية"),
-        onBack = onBack
+        onBack = stepBack
     ) { padding ->
         Column(
             modifier = Modifier
@@ -268,7 +279,13 @@ fun BedsideDosingAndIcuSuiteScreen(
                     val selected = selectedTab == tab
                     FilterChip(
                         selected = selected,
-                        onClick = { selectedTab = tab },
+                        onClick = {
+                            if (tab != selectedTab) {
+                                tabHistory = sy.medpro.watani.ui.host
+                                    .backStackPush(tabHistory, selectedTab)
+                                selectedTab = tab
+                            }
+                        },
                         label = { Text(tab.titleAr, fontWeight = FontWeight.Bold, fontSize = 12.sp) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaroonPrimary,

@@ -193,6 +193,11 @@ fun StudyGuideScreen(onBack: () -> Unit) {
         onFailure = { isLoading = false }
     )
 
+    // 1.2.115: رجوع النظام من مجموعة يعود لقائمة المجموعات
+    // مثل زر الواجهة — كان يغلق الدليل كله.
+    androidx.activity.compose.BackHandler(enabled = selectedGroup != null) {
+        selectedGroup = null
+    }
     DrawerScreenScaffold(title = sy.medpro.watani.data.tr("دليل الدراسة"), onBack = { if (selectedGroup != null) selectedGroup = null else onBack() }) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {

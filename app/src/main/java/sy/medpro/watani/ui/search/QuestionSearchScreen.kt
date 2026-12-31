@@ -75,8 +75,16 @@ fun QuestionSearchScreen(onBack: () -> Unit) {
         hits = withContext(Dispatchers.IO) { index.search(query) }
     }
 
+    // 1.2.115: الرجوع من سؤال مفتوح يعود لنتائج البحث
+    // خطوة واحدة (واجهة ونظاماً) — كان يخرج من البحث كله.
+    val stepBack: () -> Unit = {
+        if (opened != null) opened = null else onBack()
+    }
+    androidx.activity.compose.BackHandler(enabled = opened != null) {
+        opened = null
+    }
     Column(Modifier.fillMaxSize()) {
-        SlimSubBar(onBack = onBack) {
+        SlimSubBar(onBack = stepBack) {
             Text(tr("بحث الأسئلة"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         Column(Modifier.padding(horizontal = 16.dp)) {

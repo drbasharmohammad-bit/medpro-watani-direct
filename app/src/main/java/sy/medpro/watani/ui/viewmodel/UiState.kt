@@ -44,6 +44,10 @@ data class UiState(
      * so back steps through the menus the user came through instead of
      * jumping straight to Home. Cleared on tab switch and on Home. */
     val backStack: List<ScreenState> = emptyList(),
+    /** تاريخ التبويبات (1.2.115): التبويب السابق يُدفع قبل كل
+     * انتقال، فرجوع النظام من جذر تبويب يعود للتبويب السابق
+     * الذي كان فيه الطالب — لا للرئيسية مباشرة. */
+    val tabHistory: List<AppTab> = emptyList(),
     /** Device-gate block message (M8), shown as a dialog by MainActivity. */
     val gateMessage: String? = null,
     /** «دورة كاملة» (1.2.26): light per-subject session tables of the

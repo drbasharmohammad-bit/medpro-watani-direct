@@ -127,6 +127,10 @@ fun VideoPlayerScreen(
     }
 
     VideoFullscreenEffects(ui, onFullscreenChange)
+    // 1.2.115: رجوع النظام خارج ملء الشاشة يغلق المشغّل
+    // لشاشته السابقة مثل زر الواجهة — كان يسقط لمعالج
+    // المضيف فيقفز فوق الشاشة السابقة أحياناً.
+    androidx.activity.compose.BackHandler(enabled = !ui.isFullscreen) { onBack() }
     VideoPlayerSurface(player = player, ui = ui, onBack = onBack)
 }
 

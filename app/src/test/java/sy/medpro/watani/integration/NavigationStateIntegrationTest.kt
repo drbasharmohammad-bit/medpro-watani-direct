@@ -108,6 +108,87 @@ class NavigationStateIntegrationTest {
         assertEquals(AppTab.CASES, state.currentTab)
     }
 
+    // ---- 1.2.115: رجوع التبويبات والتفاصيل خطوة خطوة ----
+
+    @Test
+    fun tabBackWalksPreviousTabsOneStepAtATime() {
+        // شكوى المالك: الرجوع من جذر قسم كان يقفز للرئيسية.
+        // الآن: رئيسية ← بنك ← مكتبة، والرجوع يعكس الطريق.
+        val vm = viewModel()
+        vm.setTab(AppTab.BANK)
+        vm.setTab(AppTab.LIBRARY)
+        assertEquals(AppTab.LIBRARY, vm.uiState.value.currentTab)
+
+        assertTrue(vm.goBackTab())
+        assertEquals(AppTab.BANK, vm.uiState.value.currentTab)
+        assertEquals(ScreenState.Home, vm.uiState.value.screenState)
+
+        assertTrue(vm.goBackTab())
+        assertEquals(AppTab.HOME, vm.uiState.value.currentTab)
+
+        // لا سابق بعد الرئيسية: false ليقرر المستدعي الخروج.
+        assertEquals(false, vm.goBackTab())
+        assertEquals(AppTab.HOME, vm.uiState.value.currentTab)
+    }
+
+    @Test
+    fun sameTabSwitchPushesNoHistory() {
+        val vm = viewModel()
+        vm.setTab(AppTab.BANK)
+        vm.setTab(AppTab.BANK)
+        assertEquals(listOf(AppTab.HOME), vm.uiState.value.tabHistory)
+        assertTrue(vm.goBackTab())
+        assertEquals(AppTab.HOME, vm.uiState.value.currentTab)
+        assertEquals(false, vm.goBackTab())
+    }
+
+    @Test
+    fun resetToHomeClearsTabHistory() {
+        // فقدان التفعيل: لا رجوع لقسم مقفل من التاريخ.
+        val vm = viewModel()
+        vm.setTab(AppTab.BANK)
+        vm.setTab(AppTab.LIBRARY)
+        vm.resetToHomeTab()
+        assertEquals(AppTab.HOME, vm.uiState.value.currentTab)
+        assertEquals(emptyList<AppTab>(), vm.uiState.value.tabHistory)
+        assertEquals(false, vm.goBackTab())
+    }
+
+    @Test
+    fun detailChainBacksOneScreenAtATime() {
+        // وطني ← مادة ← دمشق هامة ← اختبار، والرجوع يعكسها
+        // شاشة شاشة بلا قفز لجذر القسم.
+        val vm = viewModel()
+        vm.setTab(AppTab.BANK)
+        val subject = ScreenState.TopicSelection("questions/x.json", "مادة")
+        val quiz = ScreenState.Quiz(title = "اختبار", questions = emptyList())
+        vm.navigateTo(subject)
+        vm.navigateTo(ScreenState.DamascusImportant)
+        vm.navigateTo(quiz)
+        assertEquals(quiz, vm.uiState.value.screenState)
+
+        vm.goBack()
+        assertEquals(ScreenState.DamascusImportant, vm.uiState.value.screenState)
+        vm.goBack()
+        assertEquals(subject, vm.uiState.value.screenState)
+        vm.goBack()
+        assertEquals(ScreenState.Home, vm.uiState.value.screenState)
+        assertEquals(AppTab.BANK, vm.uiState.value.currentTab)
+    }
+
+    @Test
+    fun medBossDetailBacksToSectionRootThenTabHistory() {
+        val vm = viewModel()
+        vm.setTab(AppTab.LIBRARY)
+        vm.setTab(AppTab.BANK)
+        vm.navigateTo(ScreenState.MedBoss)
+        vm.goBack()
+        assertEquals(ScreenState.Home, vm.uiState.value.screenState)
+        assertEquals(AppTab.BANK, vm.uiState.value.currentTab)
+        assertTrue(vm.goBackTab())
+        assertEquals(AppTab.LIBRARY, vm.uiState.value.currentTab)
+    }
+
     private companion object {
         // 1.2.56: + DAVIDSON (hidden for everyone but the owner
         // while its switch is HIDDEN — see DavidsonAccessTest).

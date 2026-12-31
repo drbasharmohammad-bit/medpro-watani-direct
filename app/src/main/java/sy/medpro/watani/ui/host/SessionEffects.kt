@@ -197,7 +197,7 @@ internal fun ActivationLossEffect(
                 currentTab == AppTab.UWORLD ||
                 currentTab == AppTab.LIBRARY
             if (isBankFamilyTab) {
-                viewModel.setTab(AppTab.HOME)
+                viewModel.resetToHomeTab()
             }
         }
     }

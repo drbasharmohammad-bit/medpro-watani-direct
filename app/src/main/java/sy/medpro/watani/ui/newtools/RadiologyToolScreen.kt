@@ -110,6 +110,11 @@ fun RadiologyToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
     }
 
     val case = selected
+    // 1.2.115: الرجوع من حالة مفتوحة يعود لقائمة الحالات
+    // خطوة واحدة (واجهة ونظاماً) — كان يخرج من الأداة كلها.
+    androidx.activity.compose.BackHandler(enabled = selected != null) {
+        selected = null
+    }
     if (case == null) {
         ToolDarkScaffold(theme = theme, title = sy.medpro.watani.data.tr("اعثر على الآفة"), points = 0, onBack = onBack) {
             ToolCaseList(
@@ -140,7 +145,7 @@ fun RadiologyToolScreen(onBack: () -> Unit, onOpenMistakes: () -> Unit) {
     if (ToolsContent.isLesson(case)) {
         RadiologyLessonScreen(context = context, theme = theme, lesson = case, onBack = { selected = null })
     } else {
-        RadiologyCasePlayer(context = context, theme = theme, case = case, onExit = { selected = null }, onBack = onBack, onOpenMistakes = onOpenMistakes)
+        RadiologyCasePlayer(context = context, theme = theme, case = case, onExit = { selected = null }, onBack = { selected = null }, onOpenMistakes = onOpenMistakes)
     }
 }
 

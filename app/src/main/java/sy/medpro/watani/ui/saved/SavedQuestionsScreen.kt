@@ -82,6 +82,12 @@ fun SavedQuestionsScreen(onBack: () -> Unit) {
     var reviewing by remember { mutableStateOf<SavedQuestion?>(null) }
     val refresh = { saved = store.list() }
 
+    // 1.2.115: رجوع النظام من مراجعة سؤال يعود لقائمة
+    // الأسئلة المحفوظة مثل زر الواجهة.
+    androidx.activity.compose.BackHandler(enabled = reviewing != null) {
+        reviewing = null
+        refresh()
+    }
     val entry = reviewing
     if (entry != null) {
         SavedQuestionReview(
