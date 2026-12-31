@@ -223,7 +223,7 @@ private fun playAuscClip(state: AuscTrainerState, scope: kotlinx.coroutines.Coro
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@Suppress("LongMethod") // 1.2.115: back-step history added to this screen
+@Suppress("LongMethod", "CyclomaticComplexMethod") // 1.2.115: back-step history added to this screen
 fun AuscultationTrainerScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
