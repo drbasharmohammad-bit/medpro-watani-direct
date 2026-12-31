@@ -1,6 +1,5 @@
 @file:Suppress("MagicNumber") // 1.2.106 download system
 package sy.medpro.watani.ui.home
-
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -55,13 +54,10 @@ import sy.medpro.watani.ui.isMediumWidth
 import sy.medpro.watani.ui.library.LibCard
 import sy.medpro.watani.ui.library.LibColors
 import sy.medpro.watani.ui.theme.screenBackdrop
-
 /**
  * شاشة اختيار الموضوع / الجلسة / السنة، منقولة من HomeScreen.kt
  * (1.2.77 — بوابة C1 لطول الملف). نفس الكود حرفيًا، بلا أي تغيير
- * سلوكي: TopicSelectionScreen مع TopicRowCard و yearSummaryRows.
- */
-
+ * سلوكي: TopicSelectionScreen مع TopicRowCard و yearSummaryRows. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 // LongMethod + CyclomaticComplexMethod + LongParameterList: this
@@ -74,18 +70,12 @@ import sy.medpro.watani.ui.theme.screenBackdrop
 // and passes cleanly; the suppression is scoped to this one
 // legacy function rather than editing the baseline.
 @Suppress("LongMethod", "CyclomaticComplexMethod", "LongParameterList", "ComplexCondition")
-fun TopicSelectionScreen(
-    subjectName: String,
-    subjectEnvelope: SubjectEnvelope?,
-    downloaded: Boolean,
-    onDownloadClick: () -> Unit,
-    onTopicClick: (String) -> Unit,
-    onSessionClick: (String, String) -> Unit = { _, _ -> },
-    onBack: () -> Unit,
-    englishPath: String? = null,
-    onOpenEnglish: (String) -> Unit = {},
-    isDownloading: Boolean = false,
-    downloadProgress: Float = 0f,
+fun TopicSelectionScreen( subjectName: String,
+    subjectEnvelope: SubjectEnvelope?, downloaded: Boolean,
+    onDownloadClick: () -> Unit, onTopicClick: (String) -> Unit,
+    onSessionClick: (String, String) -> Unit = { _, _ -> }, onBack: () -> Unit,
+    englishPath: String? = null, onOpenEnglish: (String) -> Unit = {},
+    isDownloading: Boolean = false, downloadProgress: Float = 0f,
     // 1.2.77 (lag fix 1): lightweight topic index — topic names +
     // question counts + session names/years + counts only, no
     // question text — rendered when the full envelope has not been
@@ -99,8 +89,7 @@ fun TopicSelectionScreen(
     // افتراضية: غلاف null ⇒ لا وضع سنوات من هذا المصدر إطلاقًا
     // وسلوك الشاشة كما كان حرفيًا. لا تحميل منفصل للسنوات:
     // تنزيل المادة موحّد كل-أو-لا-شيء (الملفان معًا).
-    yearsEnvelope: sy.medpro.watani.data.YearsEnvelope? = null,
-    onYearClick: (Int, String) -> Unit = { _, _ -> },
+    yearsEnvelope: sy.medpro.watani.data.YearsEnvelope? = null, onYearClick: (Int, String) -> Unit = { _, _ -> },
     // 1.2.78: years-only subject — the screen opens straight into
     // the years view (no topics exist: the subject has no shard),
     // and the topics/years toggle is hidden.
@@ -124,14 +113,10 @@ fun TopicSelectionScreen(
     // exactly as before. Even when true, the chip appears only
     // when the bundled doctors pack attributes doctors to this
     // subject. The click carries the doctor's name.
-    showDoctorsClassification: Boolean = false,
-    onDoctorClick: (String) -> Unit = {},
-    downloadError: String? = null,
-    isPaused: Boolean = false,
-    onPauseClick: () -> Unit = {},
-    onCancelClick: () -> Unit = {},
-    onRetryOpen: () -> Unit = {},
-    onRedownloadClick: () -> Unit = {}
+    showDoctorsClassification: Boolean = false, onDoctorClick: (String) -> Unit = {},
+    downloadError: String? = null, isPaused: Boolean = false,
+    onPauseClick: () -> Unit = {}, onCancelClick: () -> Unit = {},
+    onRetryOpen: () -> Unit = {}, onRedownloadClick: () -> Unit = {}
 ) {
     // «حسب السنوات» (مواصفة الدكتور 21:51): المواد التي تحمل sessions[]
     // بالشاردة المنزّلة تعرض مبدّلًا بين عرض المواضيع (الأصلي، لا يتغير)
@@ -143,12 +128,9 @@ fun TopicSelectionScreen(
     val sessions: List<sy.medpro.watani.data.SessionDto> = when {
         subjectEnvelope?.sessions != null -> subjectEnvelope.sessions
         subjectIndex?.sessions != null -> subjectIndex.sessions.map {
-            sy.medpro.watani.data.SessionDto(
-                id = it.id,
-                name = it.name,
-                year = it.year,
-                term = null,
-                questionCount = it.count,
+            sy.medpro.watani.data.SessionDto( id = it.id,
+                name = it.name, year = it.year,
+                term = null, questionCount = it.count,
                 questions = null
             )
         }
@@ -176,8 +158,7 @@ fun TopicSelectionScreen(
     }
     androidx.compose.runtime.LaunchedEffect(subjectName) {
         damascusTopics = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            sy.medpro.watani.data.importantTopicsFor(
-                sy.medpro.watani.data.ImportantPacks.damascus(damascusContext),
+            sy.medpro.watani.data.importantTopicsFor( sy.medpro.watani.data.ImportantPacks.damascus(damascusContext),
                 subjectName
             )
         }
@@ -196,8 +177,7 @@ fun TopicSelectionScreen(
             emptyList()
         } else {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                sy.medpro.watani.data.doctorsFor(
-                    sy.medpro.watani.data.ImportantPacks.doctors(damascusContext),
+                sy.medpro.watani.data.doctorsFor( sy.medpro.watani.data.ImportantPacks.doctors(damascusContext),
                     subjectName
                 )
             }
@@ -231,8 +211,7 @@ fun TopicSelectionScreen(
     fun selectClassification(target: Int) {
         val current = currentClassification()
         if (current != target) {
-            classificationHistory =
-                sy.medpro.watani.ui.host.backStackPush(classificationHistory, current)
+            classificationHistory = sy.medpro.watani.ui.host.backStackPush(classificationHistory, current)
             applyClassification(target)
         }
     }
@@ -245,11 +224,9 @@ fun TopicSelectionScreen(
             onBack()
         }
     }
-    androidx.activity.compose.BackHandler(
-        enabled = classificationHistory.isNotEmpty()
+    androidx.activity.compose.BackHandler( enabled = classificationHistory.isNotEmpty()
     ) { stepBack() }
-    Scaffold(
-        topBar = {
+    Scaffold( topBar = {
             // Slim chrome (1.2.7): 48dp sub-bar instead of the 64dp block.
             SlimSubBar(onBack = stepBack, containerColor = MaterialTheme.colorScheme.primary) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -258,49 +235,36 @@ fun TopicSelectionScreen(
                     // bar never renders iconless either.
                     val titleIconRes = sy.medpro.watani.ui.icons.subjectIconRes(subjectName)
                     if (titleIconRes != null) {
-                        Image(
-                            painter = painterResource(titleIconRes),
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp)
+                        Image( painter = painterResource(titleIconRes),
+                            contentDescription = null, modifier = Modifier.size(24.dp)
                         )
                     } else {
-                        Icon(
-                            Icons.Default.MenuBook,
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp)
+                        Icon( Icons.Default.MenuBook,
+                            contentDescription = null, modifier = Modifier.size(24.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    SlimBarTitle(
-                        text = when {
-                            showDoctors ->
-                                "${sy.medpro.watani.data.ImportantPacks.DOCTORS_CLASSIFICATION_1_2_108}: $subjectName"
+                    SlimBarTitle( text = when {
+                            showDoctors -> "${sy.medpro.watani.data.ImportantPacks.DOCTORS_CLASSIFICATION_1_2_108}: $subjectName"
                             showDamascus -> "دمشق هامة: $subjectName"
                             showYears && yearSummaries.isNotEmpty() -> "سنوات: $subjectName"
                             showYears -> "جلسات: $subjectName"
                             else -> "مواضيع: $subjectName"
-                        },
-                        modifier = Modifier.weight(1f)
+                        }, modifier = Modifier.weight(1f)
                     )
                 }
             }
         }
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .background(screenBackdrop())
+    ) { padding -> Box(
+            modifier = Modifier .fillMaxSize()
+                .padding(padding) .background(screenBackdrop())
                 .padding(16.dp)
         ) {
             if (!downloaded) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Column( modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(sy.medpro.watani.data.tr(if (isPaused) "التحميل موقوف مؤقتاً." else "جارٍ تجهيز المادة…"),
-                        fontWeight = FontWeight.Bold
+                    Text(sy.medpro.watani.data.tr(if (isPaused) "التحميل موقوف مؤقتاً." else "جارٍ تجهيز المادة…"), fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     if (downloadError != null && !isDownloading) {
@@ -311,10 +275,8 @@ fun TopicSelectionScreen(
                         // Fix 1.2.1: the prompt state used to show the button
                         // unchanged during an in-screen download — the tap
                         // looked dead. Show real progress instead.
-                        LinearProgressIndicator(
-                            progress = { downloadProgress },
-                            modifier = Modifier.fillMaxWidth(PROGRESS_BAR_WIDTH_FRACTION),
-                            color = MaterialTheme.colorScheme.primary
+                        LinearProgressIndicator( progress = { downloadProgress },
+                            modifier = Modifier.fillMaxWidth(PROGRESS_BAR_WIDTH_FRACTION), color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(sy.medpro.watani.data.tr("جاري تحميل المادة ${sy.medpro.watani.data.downloadPercent(downloadProgress)}%..."), fontSize = 13.sp)
@@ -324,8 +286,7 @@ fun TopicSelectionScreen(
                             Button(onClick = onCancelClick) { Text(sy.medpro.watani.data.tr("إلغاء")) }
                         }
                     } else {
-                        Button(shape = MaterialTheme.shapes.medium,
-                            onClick = onDownloadClick,
+                        Button(shape = MaterialTheme.shapes.medium, onClick = onDownloadClick,
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
                             Text(sy.medpro.watani.data.tr(if (isPaused) "استئناف التحميل" else "إعادة المحاولة"))
@@ -355,18 +316,15 @@ fun TopicSelectionScreen(
                     kotlinx.coroutines.delay(20_000L)
                     openTimedOut = true
                 }
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Column( modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     if (!openTimedOut) {
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(sy.medpro.watani.data.tr("جارٍ فتح المادة…"), fontWeight = FontWeight.Bold)
                     } else {
-                        Text(sy.medpro.watani.data.tr("تعذّر فتح المادة المحمّلة — قد تكون نسختها على الجهاز تالفة."),
-                            fontWeight = FontWeight.Bold
+                        Text(sy.medpro.watani.data.tr("تعذّر فتح المادة المحمّلة — قد تكون نسختها على الجهاز تالفة."), fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(onClick = { openTimedOut = false; onRetryOpen() }) {
@@ -395,8 +353,7 @@ fun TopicSelectionScreen(
                 // ترتيب السنوات: ترتيب البيانات نفسه، ودلو «دورات قديمة»
                 // (بلا سنة) أخيرًا دائمًا — فرز مستقر يبقي بقية الجلسات
                 // بترتيب الشاردة كما هي.
-                val orderedSessions = sessions.sortedWith(
-                    compareBy { session ->
+                val orderedSessions = sessions.sortedWith( compareBy { session ->
                         if (session.year == null || session.name?.trim() == "دورات قديمة") 1 else 0
                     }
                 )
@@ -409,21 +366,17 @@ fun TopicSelectionScreen(
                     // يظهر إطلاقًا إن غابت الشاردة من الفهرس.
                     if (englishPath != null) {
                         item {
-                            LibCard(
-                                modifier = Modifier.fillMaxWidth(),
+                            LibCard( modifier = Modifier.fillMaxWidth(),
                                 onClick = { onOpenEnglish(englishPath) }
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(16.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Row( modifier = Modifier.padding(16.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(sy.medpro.watani.data.tr("باللغة الإنجليزية"), fontWeight = FontWeight.Bold,
                                             fontSize = 15.sp, color = LibColors.Maroon
                                         )
-                                        Text(sy.medpro.watani.data.tr("نفس أسئلة المادة بالإنجليزية (الشرح يبقى بالعربية)"),
-                                            fontSize = 12.sp,
+                                        Text(sy.medpro.watani.data.tr("نفس أسئلة المادة بالإنجليزية (الشرح يبقى بالعربية)"), fontSize = 12.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                                         )
                                     }
@@ -435,21 +388,17 @@ fun TopicSelectionScreen(
                     }
                     if (onOpenTips != null) {
                         item {
-                            LibCard(
-                                modifier = Modifier.fillMaxWidth(),
+                            LibCard( modifier = Modifier.fillMaxWidth(),
                                 onClick = { onOpenTips(subjectName) }
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(16.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Row( modifier = Modifier.padding(16.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(sy.medpro.watani.data.tr("زوادة الطالب"), fontWeight = FontWeight.Bold,
                                             fontSize = 15.sp, color = LibColors.Maroon
                                         )
-                                        Text(sy.medpro.watani.data.tr("نصائح زملائك في هذه المادة — وأضف زوادتك"),
-                                            fontSize = 12.sp,
+                                        Text(sy.medpro.watani.data.tr("نصائح زملائك في هذه المادة — وأضف زوادتك"), fontSize = 12.sp,
                                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                                         )
                                     }
@@ -466,40 +415,29 @@ fun TopicSelectionScreen(
                     if ((hasYearsView && !startInYears) || damascusTopics.isNotEmpty() || doctors.isNotEmpty()) {
                         item {
                             // 1.2.87: FlowRow — الشرائح تلتف بدل الانضغاط.
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            FlowRow( horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 if (!startInYears) {
-                                    FilterChip(
-                                        selected = !showYears && !showDamascus && !showDoctors,
-                                        onClick = { selectClassification(0) },
-                                        label = { Text(sy.medpro.watani.data.tr("حسب المواضيع"), maxLines = 1) }
+                                    FilterChip( selected = !showYears && !showDamascus && !showDoctors,
+                                        onClick = { selectClassification(0) }, label = { Text(sy.medpro.watani.data.tr("حسب المواضيع"), maxLines = 1) }
                                     )
                                 }
                                 if (hasYearsView) {
-                                    FilterChip(
-                                        selected = showYears,
-                                        onClick = { selectClassification(1) },
-                                        label = { Text(sy.medpro.watani.data.tr("حسب السنوات"), maxLines = 1) }
+                                    FilterChip( selected = showYears,
+                                        onClick = { selectClassification(1) }, label = { Text(sy.medpro.watani.data.tr("حسب السنوات"), maxLines = 1) }
                                     )
                                 }
                                 if (damascusTopics.isNotEmpty()) {
-                                    FilterChip(
-                                        selected = showDamascus,
-                                        onClick = { selectClassification(2) },
-                                        label = { Text(sy.medpro.watani.data.tr("دمشق هامة"), maxLines = 1) }
+                                    FilterChip( selected = showDamascus,
+                                        onClick = { selectClassification(2) }, label = { Text(sy.medpro.watani.data.tr("دمشق هامة"), maxLines = 1) }
                                     )
                                 }
                                 if (doctors.isNotEmpty()) {
-                                    FilterChip(
-                                        selected = showDoctors,
-                                        onClick = { selectClassification(3) },
-                                        label = {
-                                            Text(
-                                                sy.medpro.watani.data.ImportantPacks
-                                                    .DOCTORS_CLASSIFICATION_1_2_108,
-                                                maxLines = 1
+                                    FilterChip( selected = showDoctors,
+                                        onClick = { selectClassification(3) }, label = {
+                                            Text( sy.medpro.watani.data.ImportantPacks
+                                                    .DOCTORS_CLASSIFICATION_1_2_108, maxLines = 1
                                             )
                                         }
                                     )
@@ -512,13 +450,10 @@ fun TopicSelectionScreen(
                         if (showDoctors) {
                             // Approved mockup heading: «دكاترة
                             // المادة» + its subtitle line.
-                            Text(sy.medpro.watani.data.tr("دكاترة المادة"),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = MaterialTheme.colorScheme.primary
+                            Text(sy.medpro.watani.data.tr("دكاترة المادة"), fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp, color = MaterialTheme.colorScheme.primary
                             )
-                            Text(sy.medpro.watani.data.tr("اختر الطبيب لتفتح أسئلة قسمه مع الشرح"),
-                                fontSize = 13.sp,
+                            Text(sy.medpro.watani.data.tr("اختر الطبيب لتفتح أسئلة قسمه مع الشرح"), fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                             )
                         } else {
@@ -527,10 +462,8 @@ fun TopicSelectionScreen(
                                     showYears && yearSummaries.isNotEmpty() -> "اختر السنة للبدء بالأسئلة:"
                                     showYears -> "اختر الجلسة للبدء بالأسئلة:"
                                     else -> "اختر الموضوع للبدء بالأسئلة:"
-                                }),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = MaterialTheme.colorScheme.primary
+                                }), fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp, color = MaterialTheme.colorScheme.primary
                             )
                         }
                         Spacer(modifier = Modifier.height(4.dp))
@@ -555,23 +488,16 @@ fun TopicSelectionScreen(
                         // «حسب الدكاترة»: doctor cards in pack
                         // order with their real counts, then the
                         // mockup's attribution note.
-                        items(doctors, key = { it.first }) { (name, count) ->
-                            DoctorRowCard(name, count) { onDoctorClick(name) }
+                        items(doctors, key = { it.first }) { (name, count) -> DoctorRowCard(name, count) { onDoctorClick(name) }
                         }
                         item {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(LibColors.GoldTint)
-                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                            Box( modifier = Modifier
+                                    .fillMaxWidth() .clip(RoundedCornerShape(16.dp))
+                                    .background(LibColors.GoldTint) .padding(horizontal = 16.dp, vertical = 12.dp)
                             ) {
-                                Text(sy.medpro.watani.data.tr("كل سؤال منسوب لطبيبه كما هو مذكور في ملف الدورة"),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = LibColors.Maroon,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth()
+                                Text(sy.medpro.watani.data.tr("كل سؤال منسوب لطبيبه كما هو مذكور في ملف الدورة"), fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold, color = LibColors.Maroon,
+                                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
                                 )
                             }
                         }
@@ -579,54 +505,43 @@ fun TopicSelectionScreen(
                         // «دمشق هامة»: كل أسئلة المادة أولاً ثم
                         // مواضيعها — نفس صفوف المواضيع تمامًا.
                         item {
-                            TopicRowCard(
-                                "كل أسئلة دمشق الهامة بالمادة",
+                            TopicRowCard( "كل أسئلة دمشق الهامة بالمادة",
                                 damascusTopics.sumOf { it.second }
                             ) { onDamascusTopicClick(null) }
                         }
-                        items(damascusTopics, key = { it.first }) { (name, count) ->
-                            TopicRowCard(name, count) { onDamascusTopicClick(name) }
+                        items(damascusTopics, key = { it.first }) { (name, count) -> TopicRowCard(name, count) { onDamascusTopicClick(name) }
                         }
                     } else if (showYears && yearSummaries.isNotEmpty()) {
                         // سنوات ملف السنوات المستقل (مواد الجامعات) —
                         // الصفوف مستخرجة بـyearSummaryRows تحت.
                         yearSummaryRows(yearSummaries, onYearClick)
                     } else if (showYears) {
-                        items(orderedSessions) { session ->
-                            val sessionName = session.name ?: "جلسة"
+                        items(orderedSessions) { session -> val sessionName = session.name ?: "جلسة"
                             val yearText = when (val y = session.year) {
                                 is Double -> if (y % 1.0 == 0.0) y.toInt().toString() else y.toString()
                                 null -> ""
                                 else -> y.toString()
                             }
-                            LibCard(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 52.dp),
+                            LibCard( modifier = Modifier
+                                    .fillMaxWidth() .heightIn(min = 52.dp),
                                 onClick = { onSessionClick(session.id ?: sessionName, sessionName) }
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                Row( modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(sy.medpro.watani.data.tr(sessionName),
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp,
-                                            maxLines = 2,
+                                        Text(sy.medpro.watani.data.tr(sessionName), fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp, maxLines = 2,
                                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                         )
                                         if (yearText.isNotEmpty()) {
-                                            Text(sy.medpro.watani.data.tr(yearText),
-                                                fontSize = 12.sp,
+                                            Text(sy.medpro.watani.data.tr(yearText), fontSize = 12.sp,
                                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                             )
                                         }
                                     }
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(sy.medpro.watani.data.tr("(${session.questions?.size ?: session.questionCount ?: 0} سؤال)"),
-                                        fontSize = 13.sp,
+                                    Text(sy.medpro.watani.data.tr("(${session.questions?.size ?: session.questionCount ?: 0} سؤال)"), fontSize = 13.sp,
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                                     )
                                 }
@@ -634,13 +549,10 @@ fun TopicSelectionScreen(
                         }
                     } else if (mediumWidth) {
                     // Tablet 1.2.75: two topic cards per row at ≥600 dp.
-                    items(topicRows.chunked(2), key = { it.first().first }) { row ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth()
+                    items(topicRows.chunked(2), key = { it.first().first }) { row -> Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()
                         ) {
-                            row.forEach { (name, count) ->
-                                Box(modifier = Modifier.weight(1f)) {
+                            row.forEach { (name, count) -> Box(modifier = Modifier.weight(1f)) {
                                     TopicRowCard(name, count) { onTopicClick(name) }
                                 }
                             }
@@ -648,8 +560,7 @@ fun TopicSelectionScreen(
                         }
                     }
                     } else {
-                    items(topicRows) { (name, count) ->
-                        TopicRowCard(name, count) { onTopicClick(name) }
+                    items(topicRows) { (name, count) -> TopicRowCard(name, count) { onTopicClick(name) }
                     }
                     }
                 }
@@ -657,47 +568,34 @@ fun TopicSelectionScreen(
         }
     }
 }
-
 /** One doctor row card of «حسب الدكاترة» (1.2.108, approved
  * mockup): medallion, name + «أسئلة قسمه في دورات دمشق», real-count
  * badge; TopicRowCard's compact rules (52dp floor, no cap). */
 @Composable
 private fun DoctorRowCard(name: String, questionCount: Int, onClick: () -> Unit) {
-    LibCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp),
+    LibCard( modifier = Modifier
+            .fillMaxWidth() .heightIn(min = 52.dp),
         onClick = onClick
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Row( modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(LibColors.GoldTint),
-                contentAlignment = Alignment.Center
+            Box( modifier = Modifier
+                    .size(44.dp) .clip(CircleShape)
+                    .background(LibColors.GoldTint), contentAlignment = Alignment.Center
             ) {
-                Text(
-                    doctorInitial(name),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
+                Text( doctorInitial(name),
+                    fontWeight = FontWeight.Bold, fontSize = 18.sp,
                     color = LibColors.Maroon
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(sy.medpro.watani.data.tr(name),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    maxLines = 2,
+                Text(sy.medpro.watani.data.tr(name), fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp, maxLines = 2,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
-                Text(sy.medpro.watani.data.tr("أسئلة قسمه في دورات دمشق"),
-                    fontSize = 12.sp,
+                Text(sy.medpro.watani.data.tr("أسئلة قسمه في دورات دمشق"), fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
                 )
             }
@@ -706,99 +604,71 @@ private fun DoctorRowCard(name: String, questionCount: Int, onClick: () -> Unit)
         }
     }
 }
-
 /** The trailing real-count badge of a [DoctorRowCard]. */
 @Composable
 private fun DoctorCountBadge(questionCount: Int) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(LibColors.GoldTint)
+    Box( modifier = Modifier
+            .clip(RoundedCornerShape(12.dp)) .background(LibColors.GoldTint)
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                questionCount.toString(),
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
+            Text( questionCount.toString(),
+                fontWeight = FontWeight.Bold, fontSize = 16.sp,
                 color = LibColors.Maroon
             )
-            Text(sy.medpro.watani.data.tr("سؤال"),
-                fontSize = 11.sp,
+            Text(sy.medpro.watani.data.tr("سؤال"), fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
             )
         }
     }
 }
-
 /** Medallion letter: first letter of the name, title prefixes
  * («أ.د.» / «د.») set aside — «أ.د. حسام البردان» → «ح». */
 private fun doctorInitial(name: String): String {
-    val bare = name.trim()
-        .removePrefix("أ.د.").removePrefix("أ. د.")
+    val bare = name.trim() .removePrefix("أ.د.").removePrefix("أ. د.")
         .removePrefix("د.").trim()
     return bare.firstOrNull()?.toString() ?: "؟"
 }
-
 /** One compact topic row card of [TopicSelectionScreen] (same card in both layouts). */
 @Composable
 private fun TopicRowCard(name: String, questionCount: Int, onClick: () -> Unit) {
-    LibCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp),
+    LibCard( modifier = Modifier
+            .fillMaxWidth() .heightIn(min = 52.dp),
         onClick = onClick
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Row( modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(sy.medpro.watani.data.tr(name),
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+            Text(sy.medpro.watani.data.tr(name), fontWeight = FontWeight.Bold,
+                fontSize = 15.sp, maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(sy.medpro.watani.data.tr("($questionCount سؤال)"),
-                fontSize = 13.sp,
+            Text(sy.medpro.watani.data.tr("($questionCount سؤال)"), fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
             )
         }
     }
 }
-
 /** صفوف سنوات ملف السنوات المستقل (مواد الجامعات — 1.2.44): تنازليًا،
  * الاسم كما بالملف («دمشق 2026») وعدد الأسئلة، وتفتح كويز السنة كاملة
  * مباشرة — بصفوف الجلسات نفسها (52dp حد أدنى، بلا سقف). */
-private fun LazyListScope.yearSummaryRows(
-    summaries: List<sy.medpro.watani.data.YearSummary>,
+private fun LazyListScope.yearSummaryRows( summaries: List<sy.medpro.watani.data.YearSummary>,
     onYearClick: (Int, String) -> Unit
 ) {
-    items(summaries.sortedByDescending { it.year }) { summary ->
-        LibCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp),
-            onClick = { onYearClick(summary.year, summary.name) }
+    items(summaries.sortedByDescending { it.year }) { summary -> LibCard(
+            modifier = Modifier .fillMaxWidth()
+                .heightIn(min = 52.dp), onClick = { onYearClick(summary.year, summary.name) }
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Row( modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(sy.medpro.watani.data.tr(summary.name),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    maxLines = 2,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                Text(sy.medpro.watani.data.tr(summary.name), fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp, maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(sy.medpro.watani.data.tr("(${summary.count} سؤال)"),
-                    fontSize = 13.sp,
+                Text(sy.medpro.watani.data.tr("(${summary.count} سؤال)"), fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                 )
             }

@@ -108,8 +108,7 @@ class MainActivity : ComponentActivity() {
     // runs on this Activity-owned scope (SupervisorJob + IO),
     // cancelled in onDestroy — repeated onStops share one scope and
     // nothing outlives the activity.
-    private val activityScope = CoroutineScope(
-        kotlinx.coroutines.SupervisorJob() + Dispatchers.IO
+    private val activityScope = CoroutineScope( kotlinx.coroutines.SupervisorJob() + Dispatchers.IO
     )
     companion object {
         /** 1.2.70 M3/S1: measured cost of the pre-content root
@@ -119,10 +118,8 @@ class MainActivity : ComponentActivity() {
     }
     override fun onDestroy() {
         activityScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
-        revocationNetworkCallback?.let { callback ->
-            try {
-                (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
-                    .unregisterNetworkCallback(callback)
+        revocationNetworkCallback?.let { callback -> try {
+                (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager) .unregisterNetworkCallback(callback)
             } catch (_: Exception) { }
         }
         super.onDestroy()
@@ -161,8 +158,7 @@ class MainActivity : ComponentActivity() {
         // from any installed app.
         try {
             if (sy.medpro.watani.ui.widget.WidgetRouter.isRouteAuthentic(this, intent)) {
-                sy.medpro.watani.ui.widget.WidgetRouter.request(
-                    intent.getStringExtra(sy.medpro.watani.ui.widget.WidgetRouter.EXTRA_ROUTE)
+                sy.medpro.watani.ui.widget.WidgetRouter.request( intent.getStringExtra(sy.medpro.watani.ui.widget.WidgetRouter.EXTRA_ROUTE)
                 )
             }
         } catch (_: Exception) { }
@@ -175,8 +171,7 @@ class MainActivity : ComponentActivity() {
         // UI composes and consumes it exactly once.
         try {
             if (sy.medpro.watani.ui.widget.WidgetRouter.isRouteAuthentic(this, intent)) {
-                sy.medpro.watani.ui.widget.WidgetRouter.request(
-                    intent?.getStringExtra(sy.medpro.watani.ui.widget.WidgetRouter.EXTRA_ROUTE)
+                sy.medpro.watani.ui.widget.WidgetRouter.request( intent?.getStringExtra(sy.medpro.watani.ui.widget.WidgetRouter.EXTRA_ROUTE)
                 )
             }
         } catch (_: Exception) { }
@@ -185,8 +180,7 @@ class MainActivity : ComponentActivity() {
         // --ez watani_test_crash true` crashes the app on launch so the
         // Firebase console pipeline can be verified end to end. Release
         // builds compile this branch out via BuildConfig.DEBUG=false.
-        if (sy.medpro.watani.BuildConfig.DEBUG &&
-            intent?.getBooleanExtra("watani_test_crash", false) == true
+        if (sy.medpro.watani.BuildConfig.DEBUG && intent?.getBooleanExtra("watani_test_crash", false) == true
         ) {
             throw RuntimeException("Watani Crashlytics test crash (debug builds only)")
         }
@@ -272,8 +266,7 @@ class MainActivity : ComponentActivity() {
                 } catch (_: Exception) { }
             }
         }
-        (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
-            .registerDefaultNetworkCallback(revocationNetworkCallback!!)
+        (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager) .registerDefaultNetworkCallback(revocationNetworkCallback!!)
         // «زوادة الطالب» (1.2.51): app start is an outbox flush
         // trigger (silent; a signed-out start is a no-op).
         try {
@@ -284,12 +277,9 @@ class MainActivity : ComponentActivity() {
         // of plaintext temp files. No auth-gate logic touched.
         sy.medpro.watani.ui.security.SecurityChecks.install(this)
         if (com.google.firebase.FirebaseApp.getApps(this).isEmpty()) {
-            val options = com.google.firebase.FirebaseOptions.Builder()
-                .setApiKey("AIzaSyBlHOicffOYb5W5REVlEsF4KT0gEhzQ-u8")
-                .setApplicationId("1:660952704333:android:69eb215833b3cb5a5fc304")
-                .setProjectId("national-exam-8ecba")
-                .setStorageBucket("national-exam-8ecba.firebasestorage.app")
-                .build()
+            val options = com.google.firebase.FirebaseOptions.Builder() .setApiKey("AIzaSyBlHOicffOYb5W5REVlEsF4KT0gEhzQ-u8")
+                .setApplicationId("1:660952704333:android:69eb215833b3cb5a5fc304") .setProjectId("national-exam-8ecba")
+                .setStorageBucket("national-exam-8ecba.firebasestorage.app") .build()
             com.google.firebase.FirebaseApp.initializeApp(this, options)
         }
         setContent {
@@ -316,8 +306,7 @@ class MainActivity : ComponentActivity() {
                 // continued past, so the check does not re-run mid-session.
                 var nameGatePassed by remember { mutableStateOf(false) }
                 DisposableEffect(Unit) {
-                    val listener = FirebaseAuth.AuthStateListener { auth ->
-                        currentUser = auth.currentUser
+                    val listener = FirebaseAuth.AuthStateListener { auth -> currentUser = auth.currentUser
                         // Account binding: the progress vault follows the
                         // account, so a second account on this phone never
                         // inherits the first one's points (and sign-out
@@ -399,28 +388,18 @@ class MainActivity : ComponentActivity() {
                 // restricted paths without a token are never fetched.)
                 // M8: the device-integrity gate is checked here too, so a
                 // blocked device cannot enter fully-locked tabs at all.
-                val tabGateEffects = TabGateEffects(
-                    onGateMessage = { gateDialogMessage = it },
-                    onPendingTab = { pendingTab = it },
-                    onShowActivationPrompt = { showActivationPrompt = true },
-                    onBankSection = { bankSection = it },
-                    onSetTab = { viewModel.setTab(it) }
+                val tabGateEffects = TabGateEffects( onGateMessage = { gateDialogMessage = it },
+                    onPendingTab = { pendingTab = it }, onShowActivationPrompt = { showActivationPrompt = true },
+                    onBankSection = { bankSection = it }, onSetTab = { viewModel.setTab(it) }
                 )
-                fun requestTab(tab: AppTab): Boolean =
-                    applyTabGate(context, tab, tabGateEffects)
-                GateBranchesHost(
-                    state = GateBranchState(
-                        maintenance = maintenance.active,
-                        updateRequired = updateRequired,
-                        showSplash = showSplash,
-                        currentUser = currentUser,
+                fun requestTab(tab: AppTab): Boolean = applyTabGate(context, tab, tabGateEffects)
+                GateBranchesHost( state = GateBranchState(
+                        maintenance = maintenance.active, updateRequired = updateRequired,
+                        showSplash = showSplash, currentUser = currentUser,
                         nameGatePassed = nameGatePassed
-                    ),
-                    actions = GateBranchActions(
-                        onSplashDone = { showSplash = false },
-                        onSignedIn = { currentUser = FirebaseAuth.getInstance().currentUser },
-                        onNameGatePassed = { nameGatePassed = true },
-                        onMaintenanceRetry = maintenance.onRetry
+                    ), actions = GateBranchActions(
+                        onSplashDone = { showSplash = false }, onSignedIn = { currentUser = FirebaseAuth.getInstance().currentUser },
+                        onNameGatePassed = { nameGatePassed = true }, onMaintenanceRetry = maintenance.onRetry
                     )
                 ) {
                     val contextForSync = androidx.compose.ui.platform.LocalContext.current
@@ -536,66 +515,47 @@ class MainActivity : ComponentActivity() {
                     // section opens on — set by the in-bank subject
                     // strip; null = the subjects list.
                     var tipsInitialSubject by remember { mutableStateOf<String?>(null) }
-                    val drawerGateEffects = DrawerGateEffects(
-                        onGateMessage = { gateDialogMessage = it },
-                        onPendingDrawer = { pendingDrawer = it },
-                        onShowActivationPrompt = { showActivationPrompt = true },
+                    val drawerGateEffects = DrawerGateEffects( onGateMessage = { gateDialogMessage = it },
+                        onPendingDrawer = { pendingDrawer = it }, onShowActivationPrompt = { showActivationPrompt = true },
                         onDrawerScreen = { changeDrawerScreen(it) }
                     )
-                    fun openRestrictedDrawer(title: String) =
-                        openRestrictedDrawer(context, title, drawerGateEffects)
-                    fun openToolOrDrawer(title: String) =
-                        openToolOrDrawer(context, title, drawerGateEffects)
+                    fun openRestrictedDrawer(title: String) = openRestrictedDrawer(context, title, drawerGateEffects)
+                    fun openToolOrDrawer(title: String) = openToolOrDrawer(context, title, drawerGateEffects)
                             // True fullscreen for readers: when a book/video
                             // goes fullscreen, the Scaffold chrome hides too.
                             var readerFullscreen by remember { mutableStateOf(false) }
-                    val widgetRouteActions = WidgetRouteActions(
-                        openToolOrDrawer = { openToolOrDrawer(it) },
-                        onDrawerScreen = { changeDrawerScreen(it) },
-                        requestTab = { requestTab(it) },
+                    val widgetRouteActions = WidgetRouteActions( openToolOrDrawer = { openToolOrDrawer(it) },
+                        onDrawerScreen = { changeDrawerScreen(it) }, requestTab = { requestTab(it) },
                         onMistakesReview = { mistakesAutoReview = true }
                     )
                     WidgetRouteEffect(widgetRouteActions)
                     ActivationLossEffect(viewModel, uiState.currentTab) { drawerStack = emptyList() }
                     CasesSyncEffect(viewModel, downloadedSections, casesList) { casesList = it }
-                    val drawerScreensState = DrawerScreensState(
-                        mistakesAutoReview = mistakesAutoReview,
+                    val drawerScreensState = DrawerScreensState( mistakesAutoReview = mistakesAutoReview,
                         tipsInitialSubject = tipsInitialSubject
                     )
-                    val drawerScreensActions = DrawerScreensActions(
-                        onDrawerScreenChange = { changeDrawerScreen(it) },
-                        onMistakesAutoReviewChange = { mistakesAutoReview = it },
-                        onTipsSubjectChange = { tipsInitialSubject = it },
-                        onShowActivationPrompt = { showActivationPrompt = true },
-                        onReaderFullscreenChange = { readerFullscreen = it }
+                    val drawerScreensActions = DrawerScreensActions( onDrawerScreenChange = { changeDrawerScreen(it) },
+                        onMistakesAutoReviewChange = { mistakesAutoReview = it }, onTipsSubjectChange = { tipsInitialSubject = it },
+                        onShowActivationPrompt = { showActivationPrompt = true }, onReaderFullscreenChange = { readerFullscreen = it }
                     )
-                    val tabHostState = TabHostState(
-                        uiState = uiState,
-                        downloadedSections = downloadedSections,
-                        casesList = casesList,
-                        bankSection = bankSection,
-                        girlMode = girlMode
+                    val tabHostState = TabHostState( uiState = uiState,
+                        downloadedSections = downloadedSections, casesList = casesList,
+                        bankSection = bankSection, girlMode = girlMode
                     )
-                    val tabHostActions = TabHostActions(
-                        requestTab = { requestTab(it) },
-                        openToolOrDrawer = { openToolOrDrawer(it) },
-                        onOpenActivationForTab = { tab ->
+                    val tabHostActions = TabHostActions( requestTab = { requestTab(it) },
+                        openToolOrDrawer = { openToolOrDrawer(it) }, onOpenActivationForTab = { tab ->
                             pendingTab = tab
                             showActivationPrompt = true
-                        },
-                        onRequireActivation = {
+                        }, onRequireActivation = {
                             pendingTab = null
                             pendingDrawer = null
                             showActivationPrompt = true
-                        },
-                        onOpenDrawerScreen = { title ->
+                        }, onOpenDrawerScreen = { title ->
                             if (title == "زوادة الطالب") tipsInitialSubject = null
                             changeDrawerScreen(title)
-                        },
-                        onReaderFullscreenChange = { readerFullscreen = it }
+                        }, onReaderFullscreenChange = { readerFullscreen = it }
                     )
-                    val tabHostCallbacks = TabHostCallbacks(
-                        onOpenSubject = { path, name, _ ->
+                    val tabHostCallbacks = TabHostCallbacks( onOpenSubject = { path, name, _ ->
                             // كان هنا حفظ «آخر مادة»
                             // لويدجت «تابع» الزجاجي —
                             // أُزيل مع إلغاء الزجاج
@@ -603,44 +563,33 @@ class MainActivity : ComponentActivity() {
                             activeSubjectPath = path
                             activeSubjectEnvelope = null
                             viewModel.openSubject(path, name)
-                        },
-                        onBankSectionChange = { section ->
+                        }, onBankSectionChange = { section ->
                             if (section != bankSection) {
-                                bankSectionHistory =
-                                    backStackPush(bankSectionHistory, bankSection.ordinal)
+                                bankSectionHistory = backStackPush(bankSectionHistory, bankSection.ordinal)
                                 bankSection = section
                             }
                         }
                     )
-                    val detailHostState = DetailHostState(
-                        uiState = uiState,
-                        downloadedSections = downloadedSections,
-                        coroutineScope = coroutineScope,
-                        activeSubjectEnvelope = activeSubjectEnvelope,
-                        activeSubjectPath = activeSubjectPath,
-                        activeYearsEnvelope = activeYearsEnvelope,
-                        activeYearsPath = activeYearsPath
+                    val detailHostState = DetailHostState( uiState = uiState,
+                        downloadedSections = downloadedSections, coroutineScope = coroutineScope,
+                        activeSubjectEnvelope = activeSubjectEnvelope, activeSubjectPath = activeSubjectPath,
+                        activeYearsEnvelope = activeYearsEnvelope, activeYearsPath = activeYearsPath
                     )
                     val detailHostActions = DetailHostActions(
                         onSubjectEnvelope = { path, envelope -> activeSubjectPath = path; activeSubjectEnvelope = envelope },
-                        onYearsEnvelope = { activeYearsEnvelope = it },
-                        onYearsPath = { activeYearsPath = it },
-                        onOpenTips = { subjectName ->
-                            tipsInitialSubject = subjectName
+                        onYearsEnvelope = { activeYearsEnvelope = it }, onYearsPath = { activeYearsPath = it },
+                        onOpenTips = { subjectName -> tipsInitialSubject = subjectName
                             changeDrawerScreen("زوادة الطالب")
                         }
                     )
-                    val gateDialogActions = GateDialogActions(
-                        onDismissGate = {
+                    val gateDialogActions = GateDialogActions( onDismissGate = {
                             gateDialogMessage = null
                             viewModel.clearGateMessage()
-                        },
-                        onDismissPrompt = {
+                        }, onDismissPrompt = {
                             showActivationPrompt = false
                             pendingTab = null
                             pendingDrawer = null
-                        },
-                        onActivated = {
+                        }, onActivated = {
                             showActivationPrompt = false
                             // M5: uniform path — activation just
                             // succeeded, so requestTab switches.
@@ -660,21 +609,17 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     )
-                    val backNavActions = BackNavActions(
-                        onCloseDrawer = { drawerOpen = false },
-                        onCloseDrawerScreen = { changeDrawerScreen(null) },
-                        onGoBack = { viewModel.goBack() },
+                    val backNavActions = BackNavActions( onCloseDrawer = { drawerOpen = false },
+                        onCloseDrawerScreen = { changeDrawerScreen(null) }, onGoBack = { viewModel.goBack() },
                         // 1.2.115: خطوة واحدة — قسم البنك السابق،
                         // ثم التبويب السابق، ثم الرئيسية إن كانت
                         // هي السابقة فعلاً (دخول بارد من ويدجت).
                         onGoBackSection = {
-                            val bankFamily = uiState.currentTab == AppTab.BANK ||
-                                uiState.currentTab == AppTab.UNIVERSITIES ||
+                            val bankFamily = uiState.currentTab == AppTab.BANK || uiState.currentTab == AppTab.UNIVERSITIES ||
                                 uiState.currentTab == AppTab.UWORLD
                             when {
                                 bankFamily && bankSectionHistory.isNotEmpty() -> {
-                                    bankSection = sy.medpro.watani.ui.home.BankSection
-                                        .entries[bankSectionHistory.last()]
+                                    bankSection = sy.medpro.watani.ui.home.BankSection .entries[bankSectionHistory.last()]
                                     bankSectionHistory = bankSectionHistory.dropLast(1)
                                     true
                                 }
@@ -685,37 +630,28 @@ class MainActivity : ComponentActivity() {
                                 }
                                 else -> false
                             }
-                        },
-                        onFinish = { finish() }
+                        }, onFinish = { finish() }
                     )
-                    val drawerActionDeps = DrawerActionDeps(
-                        applyThemeMode = applyThemeMode,
-                        onCloseDrawer = { drawerOpen = false },
-                        onDrawerScreenChange = { changeDrawerScreen(it) },
+                    val drawerActionDeps = DrawerActionDeps( applyThemeMode = applyThemeMode,
+                        onCloseDrawer = { drawerOpen = false }, onDrawerScreenChange = { changeDrawerScreen(it) },
                         onPaymentPage = {
                             pendingTab = null
                             pendingDrawer = null
                             showActivationPrompt = true
-                        },
-                        openToolOrDrawer = { openToolOrDrawer(it) },
+                        }, openToolOrDrawer = { openToolOrDrawer(it) },
                         onClearDrawerScreens = { drawerStack = emptyList() }
                     )
-                    val drawerAction: (String) -> Unit = { title ->
-                        drawerTitleAction(
-                            title = title,
-                            state = DrawerActionState(themeMode, girlMode),
-                            context = context,
-                            viewModel = viewModel,
+                    val drawerAction: (String) -> Unit = { title -> drawerTitleAction(
+                            title = title, state = DrawerActionState(themeMode, girlMode),
+                            context = context, viewModel = viewModel,
                             deps = drawerActionDeps
                         )
                     }
                     CompositionLocalProvider(LocalLayoutDirection provides sy.medpro.watani.data.AppLanguage.layoutDirection()) {
                         Box(modifier = Modifier.fillMaxSize()) {
-                            WhatsNewHost(
-                                notes = whatsNew,
+                            WhatsNewHost( notes = whatsNew,
                                 onDismiss = {
-                                    whatsNew?.let { notes ->
-                                        sy.medpro.watani.data.ReleaseNotesStore.markSeen(context, notes.buildCode)
+                                    whatsNew?.let { notes -> sy.medpro.watani.data.ReleaseNotesStore.markSeen(context, notes.buildCode)
                                     }
                                     whatsNew = null
                                 }
@@ -724,37 +660,27 @@ class MainActivity : ComponentActivity() {
                             // ورقة الدرج: لا تُركَّب أصلًا ما دامت مغلقة؛
                             // تنزلق من حافة البداية عند فتحها بفعل مستخدم،
                             // وسحبها نحو حافتها يغلقها.
-                            DrawerHost(
-                                drawerOpen = drawerOpen,
-                                themeMode = themeMode,
-                                girlMode = girlMode,
-                                onCloseDrawer = { drawerOpen = false },
-                                onDrawerAction = drawerAction,
-                                downloadAll = uiState.downloadAll,
-                                onDownloadAllCourseFiles = {
+                            DrawerHost( drawerOpen = drawerOpen,
+                                themeMode = themeMode, girlMode = girlMode,
+                                onCloseDrawer = { drawerOpen = false }, onDrawerAction = drawerAction,
+                                downloadAll = uiState.downloadAll, onDownloadAllCourseFiles = {
                                     viewModel.downloadAllCourseFiles()
                                 }
                             )
                             // تنبيه الأسئلة الجديدة لملفات محمّلة
                             // سابقاً + نتيجة «تحميل الكل»: حوار
                             // واضح يبقى حتى يغلقه الطالب بنفسه.
-                            CourseDownloadHost(
-                                notices = uiState.courseUpdateNotices,
-                                downloadAllMessage = uiState.downloadAll.message,
-                                onDismissNotices = {
+                            CourseDownloadHost( notices = uiState.courseUpdateNotices,
+                                downloadAllMessage = uiState.downloadAll.message, onDismissNotices = {
                                     viewModel.dismissCourseUpdateNotices()
-                                },
-                                onDismissMessage = {
+                                }, onDismissMessage = {
                                     viewModel.dismissDownloadAllMessage()
                                 }
                             )
                             DrawerEdgeHost(drawerOpen) { drawerOpen = true }
-                            BackNavHost(
-                                drawerOpen = drawerOpen,
-                                drawerScreen = drawerScreen,
-                                screenState = uiState.screenState,
-                                currentTab = uiState.currentTab,
-                                actions = backNavActions
+                            BackNavHost( drawerOpen = drawerOpen,
+                                drawerScreen = drawerScreen, screenState = uiState.screenState,
+                                currentTab = uiState.currentTab, actions = backNavActions
                             )
                             // Tablet 1.2.75: the top bar is hidden
                             // on WIDE windows only (≥840 dp — in
@@ -763,8 +689,7 @@ class MainActivity : ComponentActivity() {
                             // keys on WIDTH, never on orientation:
                             // a portrait tablet keeps its top bar
                             // and a landscape phone keeps its own.
-                            val hideTopBar = hideTopBarForWidth(
-                                LocalConfiguration.current.screenWidthDp.dp
+                            val hideTopBar = hideTopBarForWidth( LocalConfiguration.current.screenWidthDp.dp
                             )
                             val topBarTitle = when (uiState.currentTab) {
                                 AppTab.BANK -> "بنك الأسئلة"
@@ -777,35 +702,24 @@ class MainActivity : ComponentActivity() {
                                 AppTab.TOOLS -> "أدوات"
                                 else -> "Med Pro"
                             }
-                            ChromeHost(
-                                state = ChromeState(
-                                    girlMode = girlMode,
-                                    readerFullscreen = readerFullscreen,
-                                    topBarTitle = topBarTitle,
-                                    hideTopBar = hideTopBar
-                                ),
-                                onMenuClick = { drawerOpen = true },
+                            ChromeHost( state = ChromeState(
+                                    girlMode = girlMode, readerFullscreen = readerFullscreen,
+                                    topBarTitle = topBarTitle, hideTopBar = hideTopBar
+                                ), onMenuClick = { drawerOpen = true },
                                 bottomBar = {
-                                    BottomBarHost(
-                                        state = BottomBarState(
-                                            readerFullscreen = readerFullscreen,
-                                            currentTab = uiState.currentTab,
-                                            savedMistakesCount = vaultStats.savedMistakes.size,
-                                            faDueCount = faDueCount,
+                                    BottomBarHost( state = BottomBarState(
+                                            readerFullscreen = readerFullscreen, currentTab = uiState.currentTab,
+                                            savedMistakesCount = vaultStats.savedMistakes.size, faDueCount = faDueCount,
                                             girlMode = girlMode
-                                        ),
-                                        onSelectTab = { tab ->
+                                        ), onSelectTab = { tab ->
                                             if (requestTab(tab)) drawerStack = emptyList()
                                         }
                                     )
                                 }
                             ) {
-                                    DrawerTransitionHost(drawerScreen) { activeDrawer ->
-                                        if (activeDrawer != null) {
-                                            DrawerScreensHost(
-                                                title = activeDrawer,
-                                                viewModel = viewModel,
-                                                state = drawerScreensState,
+                                    DrawerTransitionHost(drawerScreen) { activeDrawer -> if (activeDrawer != null) {
+                                            DrawerScreensHost( title = activeDrawer,
+                                                viewModel = viewModel, state = drawerScreensState,
                                                 actions = drawerScreensActions
                                             )
                                         } else {
@@ -817,8 +731,7 @@ class MainActivity : ComponentActivity() {
                                             // 1/8 vertical slide) — no new durations,
                                             // no splash-video involvement, and tab
                                             // switches keep their own existing fade.
-                                            ScreenTransitionHost(girlMode, uiState.screenState) { screen ->
-                                                when (screen) {
+                                            ScreenTransitionHost(girlMode, uiState.screenState) { screen -> when (screen) {
                                                 is ScreenState.Home -> {
                                                     TabTransitionHost(girlMode, uiState.currentTab) { tab ->
                                                         TabContentHost(tab, viewModel, tabHostState, tabHostActions, tabHostCallbacks)
@@ -832,10 +745,8 @@ class MainActivity : ComponentActivity() {
                             }
                             EyeProtectionAppHost()
                             sy.medpro.watani.ui.library.ExternalPdfHost(onReaderFullscreenChange = { readerFullscreen = it })
-                            SensorSystemHost(isSensorStudyActive(
-                                drawerOpen, uiState.screenState !is ScreenState.Home,
-                                uiState.currentTab != AppTab.HOME &&
-                                    uiState.currentTab != AppTab.LEADERBOARD,
+                            SensorSystemHost(isSensorStudyActive( drawerOpen, uiState.screenState !is ScreenState.Home,
+                                uiState.currentTab != AppTab.HOME && uiState.currentTab != AppTab.LEADERBOARD,
                                 drawerScreen, drawerStandaloneItems + drawerGroups.first().second))
                         }
                     }

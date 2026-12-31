@@ -47,10 +47,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     internal val repository = WataniRepository(application)
     internal val uiStateFlow = MutableStateFlow(UiState())
     val uiState: StateFlow<UiState> = uiStateFlow.asStateFlow()
-    val downloadedSections: StateFlow<List<DownloadedSectionEntity>> = repository.downloadedSectionsFlow
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(SHARING_STOP_TIMEOUT_MS),
+    val downloadedSections: StateFlow<List<DownloadedSectionEntity>> = repository.downloadedSectionsFlow .stateIn(
+            scope = viewModelScope, started = SharingStarted.WhileSubscribed(SHARING_STOP_TIMEOUT_MS),
             initialValue = emptyList()
         )
     init {
@@ -70,19 +68,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // encrypted cache) loads on Dispatchers.IO and replaces the
         // seed when it lands. Before M2, init decrypted and parsed
         // the entire manifest synchronously on the main thread.
-        repository.cachedManifestSeed()?.let { seed ->
-            uiStateFlow.update {
-                it.copy(
-                    manifestVersion = seed.version,
+        repository.cachedManifestSeed()?.let { seed -> uiStateFlow.update {
+                it.copy( manifestVersion = seed.version,
                     files = seed.files ?: emptyMap()
                 )
             }
         }
         viewModelScope.launch {
-            repository.loadCachedManifestAsync()?.let { cached ->
-                uiStateFlow.update {
-                    it.copy(
-                        manifestVersion = cached.version,
+            repository.loadCachedManifestAsync()?.let { cached -> uiStateFlow.update {
+                    it.copy( manifestVersion = cached.version,
                         files = cached.files ?: emptyMap()
                     )
                 }
@@ -97,8 +91,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // cache (gateDecision()) instead of re-running PackageManager
         // IPC + root-path probes on Main on every tap.
         viewModelScope.launch(Dispatchers.IO) {
-            sy.medpro.watani.ui.security.RestrictedContentGate.warmUp(
-                getApplication<Application>().applicationContext
+            sy.medpro.watani.ui.security.RestrictedContentGate.warmUp( getApplication<Application>().applicationContext
             )
         }
     }
@@ -106,17 +99,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             uiStateFlow.update { it.copy(isLoadingManifest = true, manifestError = null) }
             val result = repository.fetchManifest()
-            result.fold(
-                onSuccess = { manifest ->
+            result.fold( onSuccess = { manifest ->
                     uiStateFlow.update {
-                        it.copy(
-                            isLoadingManifest = false,
-                            manifestVersion = manifest.version,
-                            files = manifest.files ?: emptyMap()
+                        it.copy( isLoadingManifest = false,
+                            manifestVersion = manifest.version, files = manifest.files ?: emptyMap()
                         )
                     }
-                },
-                onFailure = { error ->
+                }, onFailure = { error ->
                     // Offline-activation fix (Nov 2026, doctor's order):
                     // when the manifest cannot be fetched at all (no
                     // network and no cache) but sections are already
@@ -126,22 +115,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     // reported (banner), and a previously loaded manifest
                     // is never replaced by the registry.
                     val fallbackFiles = if (uiStateFlow.value.files.isEmpty()) {
-                        downloadedSections.value.associate { entity ->
-                            entity.sectionPath to ManifestFileEntry(
-                                hash = entity.hash,
-                                size = null,
-                                count = entity.count,
-                                version = entity.version
+                        downloadedSections.value.associate { entity -> entity.sectionPath to ManifestFileEntry(
+                                hash = entity.hash, size = null,
+                                count = entity.count, version = entity.version
                             )
                         }
                     } else {
                         uiStateFlow.value.files
                     }
                     uiStateFlow.update {
-                        it.copy(
-                            isLoadingManifest = false,
-                            manifestError = error.localizedMessage ?: "تعذر جلب الفهرس",
-                            files = fallbackFiles
+                        it.copy( isLoadingManifest = false,
+                            manifestError = error.localizedMessage ?: "تعذر جلب الفهرس", files = fallbackFiles
                         )
                     }
                 }
@@ -150,48 +134,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun setTab(tab: AppTab) {
         uiStateFlow.update {
-            it.copy(
-                currentTab = tab,
+            it.copy( currentTab = tab,
                 // 1.2.115: التبويب السابق يُحفظ ليعود إليه رجوع
                 // النظام خطوة خطوة بدل القفز للرئيسية.
                 tabHistory = if (tab == it.currentTab) {
                     it.tabHistory
                 } else {
                     sy.medpro.watani.ui.host.backStackPush(it.tabHistory, it.currentTab)
-                },
-                backStack = emptyList(),
-                screenState = ScreenState.Home,
-                subjectYearsPath = null
+                }, backStack = emptyList(),
+                screenState = ScreenState.Home, subjectYearsPath = null
             )
         }
     }
-
     /** رجوع خطوة بالتبويبات: للتبويب السابق فعلاً، وfalse إن
      * لا سابق (عندها الرئيسية/الخروج قرار المستدعي). */
     fun goBackTab(): Boolean {
         val previous = uiStateFlow.value.tabHistory.lastOrNull() ?: return false
         uiStateFlow.update {
-            it.copy(
-                currentTab = previous,
-                tabHistory = it.tabHistory.dropLast(1),
-                backStack = emptyList(),
-                screenState = ScreenState.Home,
-                subjectYearsPath = null
+            it.copy( currentTab = previous,
+                tabHistory = it.tabHistory.dropLast(1), backStack = emptyList(),
+                screenState = ScreenState.Home, subjectYearsPath = null
             )
         }
         return true
     }
-
     /** تصفير أمني للرئيسية (فقدان التفعيل): بلا تاريخ رجوع
      * يعيد الطالب لقسم مقفل. */
     fun resetToHomeTab() {
         uiStateFlow.update {
-            it.copy(
-                currentTab = AppTab.HOME,
-                tabHistory = emptyList(),
-                backStack = emptyList(),
-                screenState = ScreenState.Home,
-                subjectYearsPath = null
+            it.copy( currentTab = AppTab.HOME,
+                tabHistory = emptyList(), backStack = emptyList(),
+                screenState = ScreenState.Home, subjectYearsPath = null
             )
         }
     }
@@ -217,51 +190,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     internal var downloadAllJob: kotlinx.coroutines.Job? = null
     fun downloadAllCourseFiles() = downloadAllCourseFilesBody()
     fun dismissCourseUpdateNotices() = dismissCourseUpdateNoticesBody()
-
     fun dismissDownloadAllMessage() = dismissDownloadAllMessageBody()
-
     fun retryUworldMediaPrefetch() = retryUworldMediaPrefetchBody()
-
     fun retryExplanationPrefetch() = retryExplanationPrefetchBody()
-
     /** Step-by-step back navigation: every detail screen pushes the screen
      * it came from, so back restores it instead of jumping to Home. */
     internal fun navigateTo(state: ScreenState) {
-        uiStateFlow.update { current ->
-            if (current.screenState == state) current
-            else current.copy(
-                backStack = (current.backStack + current.screenState).takeLast(BACK_STACK_MAX_ENTRIES),
+        uiStateFlow.update { current -> if (current.screenState == state) current
+            else current.copy( backStack = (current.backStack + current.screenState).takeLast(BACK_STACK_MAX_ENTRIES),
                 screenState = state
             )
         }
     }
-
     fun goBack() {
-        uiStateFlow.update { current ->
-            val previous = current.backStack.lastOrNull()
-            if (previous != null) current.copy(
-                backStack = current.backStack.dropLast(1),
+        uiStateFlow.update { current -> val previous = current.backStack.lastOrNull()
+            if (previous != null) current.copy( backStack = current.backStack.dropLast(1),
                 screenState = previous
             )
             else current.copy(backStack = emptyList(), screenState = ScreenState.Home)
         }
     }
-
     fun clearGateMessage() {
         uiStateFlow.update { it.copy(gateMessage = null) }
     }
-
     fun navigateToHome() {
         uiStateFlow.update {
-            it.copy(
-                backStack = emptyList(),
-                tabHistory = emptyList(),
-                screenState = ScreenState.Home,
+            it.copy( backStack = emptyList(),
+                tabHistory = emptyList(), screenState = ScreenState.Home,
                 subjectYearsPath = null
             )
         }
     }
-
     fun openSubject(path: String, subjectName: String, startInYears: Boolean = false) {
         // «حسب السنوات»: مسار ملف سنوات المادة يُحسب من مسار
         // شاردتها ويُعرَض بالحالة فقط إن وُجد بالمانيفست — لغير
@@ -296,16 +255,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (!startInYears) prefetchExplanations(path)
         }
     }
-
     /**
      * Quiz-entry activation prompt requests (M4/M8): MainActivity
      * collects this and opens the activation prompt. A restricted quiz
      * tapped without a live activation must prompt, never open from
-     * downloaded files that outlived the activation.
-     */
+     * downloaded files that outlived the activation. */
     internal val activationPromptRequestsFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val activationPromptRequests: SharedFlow<Unit> = activationPromptRequestsFlow.asSharedFlow()
-
     fun openTopicQuiz(path: String, topicName: String) {
         viewModelScope.launch {
             // M8: the device gate applies at quiz entry — see
@@ -341,38 +297,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // along immediately; a miss loads in the background and
             // lands on the open quiz when it arrives.
             val cachedStats = statsCache[path]
-            val quiz = ScreenState.Quiz(
-                topicName,
-                questions,
-                sourcePath = path,
-                subjectName = envelope?.subjectName,
-                ltr = path.startsWith("questions_en/"),
-                enrichment = enrichment,
-                questionStats = cachedStats ?: emptyMap(),
-                english = english,
-                baseQuestions = questions
+            val quiz = ScreenState.Quiz( topicName,
+                questions, sourcePath = path,
+                subjectName = envelope?.subjectName, ltr = path.startsWith("questions_en/"),
+                enrichment = enrichment, questionStats = cachedStats ?: emptyMap(),
+                english = english, baseQuestions = questions
             )
             navigateTo(quiz)
             if (cachedStats == null) fetchStatsInBackground(path, questions, quiz)
         }
     }
-
     /**
      * UWorld quiz language toggle (1.2.65, the Step 1 bank pattern):
      * re-derives the rendered questions from the pristine Arabic
      * list — English where a proven uworlden record exists, Arabic
      * otherwise, and the exact Arabic again on switching back. The
      * same remap is applied to a copy waiting in the back stack, so
-     * returning to the quiz keeps the chosen language.
-     */
+     * returning to the quiz keeps the chosen language. */
     fun setUworldQuizLanguage(ar: Boolean) {
         fun remap(screen: ScreenState): ScreenState {
             val quiz = screen as? ScreenState.Quiz
             val stale = quiz?.takeIf {
                 it.english.isNotEmpty() && it.baseQuestions.isNotEmpty() && it.uwLangAr != ar
             }
-            return stale?.let { q ->
-                val rendered = if (ar) {
+            return stale?.let { q -> val rendered = if (ar) {
                     q.baseQuestions
                 } else {
                     q.baseQuestions.map { it.withUworldEnglish(q.english[it.id]) }
@@ -380,19 +328,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 q.copy(questions = rendered, uwLangAr = ar)
             } ?: screen
         }
-        uiStateFlow.update { current ->
-            current.copy(
-                screenState = remap(current.screenState),
-                backStack = current.backStack.map { remap(it) }
+        uiStateFlow.update { current -> current.copy(
+                screenState = remap(current.screenState), backStack = current.backStack.map { remap(it) }
             )
         }
     }
-
     /**
      * «حسب السنوات»: فتح أسئلة جلسة بعينها من الشاردة نفسها — موازٍ
      * تمامًا لـ[openTopicQuiz] بالبوابات ذاتها (الجهاز ثم التفعيل على
-     * المسارات المقيدة) وبنفس شاشة الكويز والشروحات والمشاركة.
-     */
+     * المسارات المقيدة) وبنفس شاشة الكويز والشروحات والمشاركة. */
     fun openSessionQuiz(path: String, sessionKey: String, sessionName: String, subjectName: String) {
         viewModelScope.launch {
             if (!quizEntryAllowed(path)) return@launch
@@ -404,19 +348,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // background — see openTopicQuiz.
             val cacheKey = "$path#$sessionKey"
             val cachedStats = statsCache[cacheKey]
-            val quiz = ScreenState.Quiz(
-                sessionName,
-                questions,
-                sourcePath = path,
-                subjectName = envelope?.subjectName,
-                ltr = path.startsWith("questions_en/"),
+            val quiz = ScreenState.Quiz( sessionName,
+                questions, sourcePath = path,
+                subjectName = envelope?.subjectName, ltr = path.startsWith("questions_en/"),
                 questionStats = cachedStats ?: emptyMap()
             )
             navigateTo(quiz)
             if (cachedStats == null) fetchStatsInBackground(cacheKey, questions, quiz)
         }
     }
-
     /**
      * «حسب السنوات»: فتح كويز سنة كاملة من ملف السنوات المستقل —
      * أسئلة السنة كما هي قائمة واحدة مباشرة، بلا مستوى مواضيع
@@ -424,12 +364,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * حرفيًا بالبوابات ذاتها وبنفس الترتيب (بوابة الجهاز للمحتوى
      * المقيد، ثم التفعيل، ثم الإيجار المنتهي), والتنقّل إلى نفس
      * ScreenState.Quiz لكن بـsourcePath = مسار ملف السنوات لا
-     * شاردة المادة، وعنوان الكويز هو اسم السنة كما بالملف.
-     */
-    fun openYearQuiz(
-        yearsPath: String,
-        year: Int,
-        yearName: String
+     * شاردة المادة، وعنوان الكويز هو اسم السنة كما بالملف. */
+    fun openYearQuiz( yearsPath: String,
+        year: Int, yearName: String
     ) {
         viewModelScope.launch {
             if (!quizEntryAllowed(yearsPath)) return@launch
@@ -439,23 +376,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // background — see openTopicQuiz.
             val cacheKey = "$yearsPath#$year"
             val cachedStats = statsCache[cacheKey]
-            val quiz = ScreenState.Quiz(
-                yearName,
-                questions,
-                sourcePath = yearsPath,
-                subjectName = envelope?.subjectName,
-                ltr = yearsPath.startsWith("questions_en/"),
+            val quiz = ScreenState.Quiz( yearName,
+                questions, sourcePath = yearsPath,
+                subjectName = envelope?.subjectName, ltr = yearsPath.startsWith("questions_en/"),
                 questionStats = cachedStats ?: emptyMap()
             )
             navigateTo(quiz)
             if (cachedStats == null) fetchStatsInBackground(cacheKey, questions, quiz)
         }
     }
-
     suspend fun getYearsEnvelope(path: String): YearsEnvelope? {
         return repository.getYearsEnvelope(path)
     }
-
     fun openFullDawraList() {
         // 1.2.49 HARD LOCK: «دورة كاملة» is closed for everyone
         // (FullDawraLock) — the entry tap shows the lock message
@@ -467,7 +399,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         navigateTo(ScreenState.FullDawraList)
         loadFullDawraData()
     }
-
     fun openFullDawraDetail(dawraName: String) {
         // 1.2.49 HARD LOCK: see openFullDawraList — no route into
         // the detail screen exists while the feature is locked.
@@ -478,16 +409,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         navigateTo(ScreenState.FullDawraDetail(dawraName))
         loadFullDawraData()
     }
-
     // Solve-rate stats (DESIGN.md §3.3 B2): in-memory cache of the live
     // gateway aggregates, keyed by topic path. The gateway is the source
     // of truth; the cache only avoids re-fetching on every quiz open. It
     // is NOT persisted: a cold start re-fetches (offline → empty → the
     // stats block stays hidden).
     internal val statsCache = mutableMapOf<String, Map<String, UworldStatsDto>>()
-
     private var fullDawraLoadRunning = false
-
     /** A load was requested while one was already running: the
      * running load captured the downloaded set as it was when it
      * started, so a section that finished downloading during it
@@ -496,21 +424,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * the running load settles; the signature check then skips
      * the rebuild when nothing actually changed. */
     private var fullDawraLoadPending = false
-
     /** Fingerprint (path→registry hash) of the downloaded set the
      * current fullDawraInputs were built from (1.2.27). */
     private var fullDawraInputsSignature: Map<String, String> = emptyMap()
-
     /** Bounded parallelism for shard sweeps (1.2.27): four parses
      * at a time — fast on multi-core phones, gentle on memory. */
     private val shardSweepSemaphore = Semaphore(SHARD_SWEEP_PARALLELISM)
-
     /** Splits [shardPaths] into the «دورة كاملة» inputs the
      * persisted session-count index can serve directly (no shard
      * body is parsed for them) and the paths that still need an
      * envelope fetch (1.2.48, performance item 3). */
-    private fun indexedDawraInputs(
-        shardPaths: List<String>
+    private fun indexedDawraInputs( shardPaths: List<String>
     ): Pair<MutableList<DawraSubjectSessions>, List<String>> {
         val inputs = mutableListOf<DawraSubjectSessions>()
         val unindexedPaths = mutableListOf<String>()
@@ -518,10 +442,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val indexed = repository.sessionCountsIndexEntry(path)
             val indexedCounts = indexed?.counts
             if (indexed != null && indexedCounts != null) {
-                inputs += DawraSubjectSessions(
-                    subjectName = indexed.subjectName
-                        ?: path.removePrefix("questions/").removeSuffix(".json"),
-                    path = path,
+                inputs += DawraSubjectSessions( subjectName = indexed.subjectName
+                        ?: path.removePrefix("questions/").removeSuffix(".json"), path = path,
                     sessionCounts = LinkedHashMap(indexedCounts)
                 )
             } else {
@@ -530,39 +452,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         return inputs to unindexedPaths
     }
-
     /**
-     * Fetches the envelopes of [paths] with bounded parallelism,
-     * preserving the input order in the result (nulls dropped).
+     * Fetches the envelopes of [paths] with bounded parallelism, * preserving the input order in the result (nulls dropped).
      * Every fetch goes through the repository's hash-stamped
-     * envelope cache, so a repeat sweep is map hits, not re-parses.
-     */
-    private suspend fun fetchEnvelopesParallel(
-        paths: List<String>
+     * envelope cache, so a repeat sweep is map hits, not re-parses. */
+    private suspend fun fetchEnvelopesParallel( paths: List<String>
     ): List<Pair<String, SubjectEnvelope>> = coroutineScope {
-        paths.map { path ->
-            async {
+        paths.map { path -> async {
                 shardSweepSemaphore.withPermit {
                     repository.getSubjectEnvelope(path)?.let { path to it }
                 }
             }
         }.awaitAll().filterNotNull()
     }
-
     /**
      * «دورة كاملة» (1.2.26): (re)builds the light session tables of
      * the downloaded questions/ shards. Called when the dawra list /
      * detail opens and whenever the downloaded set changes while
      * they are shown, so a subject downloaded from the coverage list
      * joins the assembly immediately. A second call while a load is
-     * running is remembered and replayed when it settles.
-     *
+     * running is remembered and replayed when it settles. *
      * 1.2.27: when the downloaded set is unchanged since the last
      * build (same paths, same registry hashes) the rebuild is
      * skipped outright — opening the detail right after the list
      * costs nothing. A real rebuild reads through the envelope
-     * cache with bounded parallelism.
-     */
+     * cache with bounded parallelism. */
     @Suppress("LongMethod")
     fun loadFullDawraData() {
         if (fullDawraLoadRunning) {
@@ -579,15 +493,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // An empty manifest (not loaded yet / offline first run)
         // excludes nothing — the local copy stays authoritative.
         val manifestFiles = uiStateFlow.value.files
-        val signature = downloadedSections.value
-            .filter {
-                (it.sectionPath.startsWith("questions/") || it.sectionPath.startsWith(DAWRA_SESSIONS_PREFIX)) &&
-                    it.sectionPath.endsWith(".json") &&
+        val signature = downloadedSections.value .filter {
+                (it.sectionPath.startsWith("questions/") || it.sectionPath.startsWith(DAWRA_SESSIONS_PREFIX)) && it.sectionPath.endsWith(".json") &&
                     (manifestFiles.isEmpty() || it.sectionPath in manifestFiles)
-            }
-            .associate { it.sectionPath to it.hash }
-        if (signature == fullDawraInputsSignature &&
-            (uiStateFlow.value.fullDawraInputs.isNotEmpty() || uiStateFlow.value.fullDawraFileInputs.isNotEmpty())
+            } .associate { it.sectionPath to it.hash }
+        if (signature == fullDawraInputsSignature && (uiStateFlow.value.fullDawraInputs.isNotEmpty() || uiStateFlow.value.fullDawraFileInputs.isNotEmpty())
         ) {
             return
         }
@@ -601,26 +511,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 // NO body parse; the rest go through the envelope
                 // sweep (which builds their index entries in turn).
                 val (inputs, unindexedPaths) = indexedDawraInputs(shardPaths)
-                inputs += fetchEnvelopesParallel(unindexedPaths).map { (path, envelope) ->
-                    DawraSubjectSessions(
+                inputs += fetchEnvelopesParallel(unindexedPaths).map { (path, envelope) -> DawraSubjectSessions(
                         subjectName = envelope.subjectName
-                            ?: path.removePrefix("questions/").removeSuffix(".json"),
-                        path = path,
+                            ?: path.removePrefix("questions/").removeSuffix(".json"), path = path,
                         sessionCounts = SectionIndex.sessionCounts(envelope)
                     )
                 }
-                inputs.sortWith(
-                    compareBy({ officialSubjectRank(it.subjectName) }, { it.subjectName })
+                inputs.sortWith( compareBy({ officialSubjectRank(it.subjectName) }, { it.subjectName })
                 )
                 // Standalone dawra files: per-subject tables parsed
                 // from each downloaded file itself (bounded parallel,
                 // same semaphore as the shard sweep).
-                val dawraPaths = signature.keys
-                    .filter { it.startsWith(DAWRA_SESSIONS_PREFIX) }
+                val dawraPaths = signature.keys .filter { it.startsWith(DAWRA_SESSIONS_PREFIX) }
                     .sorted()
                 val fileInputs = coroutineScope {
-                    dawraPaths.map { path ->
-                        async {
+                    dawraPaths.map { path -> async {
                             shardSweepSemaphore.withPermit {
                                 repository.getDawraSessionRecords(path)
                                     ?.let { records -> dawraSessionInputs(records, path) }
@@ -629,8 +534,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         }
                     }.awaitAll().flatten()
                 }.toMutableList()
-                fileInputs.sortWith(
-                    compareBy({ officialSubjectRank(it.subjectName) }, { it.subjectName })
+                fileInputs.sortWith( compareBy({ officialSubjectRank(it.subjectName) }, { it.subjectName })
                 )
                 fullDawraInputsSignature = signature
                 uiStateFlow.update {
@@ -650,15 +554,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
-
     /**
      * «دورة كاملة» (1.2.26): opens one named dawra assembled from
      * EVERY downloaded subject shard, in the official subject
      * order, on the same QuizScreen as every other quiz. The gates
-     * mirror [openSessionQuiz] exactly (device gate, activation,
-     * gentle lease), checked against a representative questions/
-     * path — the whole bank shares the one restriction class.
-     */
+     * mirror [openSessionQuiz] exactly (device gate, activation, * gentle lease), checked against a representative questions/
+     * path — the whole bank shares the one restriction class. */
     fun openFullDawra(dawraName: String) {
         // 1.2.49 HARD LOCK: checked synchronously, BEFORE the
         // activation gates below — a dawra never starts while the
@@ -671,8 +572,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             if (dawraGateBlocks(dawraName)) return@launch
             if (openFullDawraFromFile(dawraName)) return@launch
-            val downloadedPaths = downloadedSections.value
-                .map { it.sectionPath }
+            val downloadedPaths = downloadedSections.value .map { it.sectionPath }
                 .filter { it.startsWith("questions/") && it.endsWith(".json") }
             // 1.2.27: bounded-parallel fetch through the envelope
             // cache — after the list build this is cache hits only,
@@ -689,32 +589,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             val assembled = buildDawraQuiz(subjectQuestions)
             if (assembled.questions.isEmpty()) return@launch
-            navigateTo(
-                ScreenState.Quiz(
-                    title = sy.medpro.watani.data.tr("دورة $dawraName"),
-                    questions = assembled.questions,
-                    sourcePath = null,
-                    subjectName = null,
+            navigateTo( ScreenState.Quiz(
+                    title = sy.medpro.watani.data.tr("دورة $dawraName"), questions = assembled.questions,
+                    sourcePath = null, subjectName = null,
                     sections = assembled.sections
                 )
             )
         }
     }
-
     /** The activation/device gates of [openFullDawra] (extracted
      * verbatim in batch 5.4): true when a gate stopped the open and
      * its message/prompt has already been published. */
     private suspend fun dawraGateBlocks(dawraName: String): Boolean {
         val context = getApplication<Application>().applicationContext
-        val representativePath = downloadedSections.value
-            .firstOrNull {
+        val representativePath = downloadedSections.value .firstOrNull {
                 it.sectionPath.startsWith("questions/") && it.sectionPath.endsWith(".json")
             }?.sectionPath
             // 1.2.32: a device holding ONLY a standalone dawra file
             // (no subject shard yet) still passes the same gates —
             // the dawra file is the same restriction class.
-            ?: dawraSessionPath(dawraName).takeIf { path ->
-                downloadedSections.value.any { it.sectionPath == path }
+            ?: dawraSessionPath(dawraName).takeIf { path -> downloadedSections.value.any { it.sectionPath == path }
             }
         var blocked = false
         if (representativePath != null && WorkerActivationApi.isRestrictedPath(representativePath)) {
@@ -729,7 +623,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         return blocked
     }
-
     /** The standalone-file path of [openFullDawra] (extracted verbatim
      * in batch 5.4): true when the dawra was opened from its own
      * downloaded session file. */
@@ -745,12 +638,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (!records.isNullOrEmpty()) {
                 val fromFile = buildDawraQuizFromRecords(records)
                 if (fromFile.questions.isNotEmpty()) {
-                    navigateTo(
-                        ScreenState.Quiz(
-                            title = sy.medpro.watani.data.tr("دورة $dawraName"),
-                            questions = fromFile.questions,
-                            sourcePath = null,
-                            subjectName = null,
+                    navigateTo( ScreenState.Quiz(
+                            title = sy.medpro.watani.data.tr("دورة $dawraName"), questions = fromFile.questions,
+                            sourcePath = null, subjectName = null,
                             sections = fromFile.sections
                         )
                     )
@@ -760,55 +650,45 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         return opened
     }
-
     fun openUniversity(universityKey: String, universityName: String) {
         navigateTo(ScreenState.UniversitySubjects(universityKey, universityName))
     }
-
     fun openCasePlayer(caseItem: ClinicalCaseDto) {
         navigateTo(ScreenState.CasePlayer(caseItem))
     }
-
     /** Quiz -> concept unit (1.2.13): opens the unit page over the
      * quiz; the shared back stack returns to the same quiz. */
     fun openConceptUnit(unitId: String) {
         navigateTo(ScreenState.ConceptUnit(unitId))
     }
-
     /**
      * Concept self-test -> bank question (1.2.13): resolves the
      * question by id in the downloaded banks and opens it in
      * QuizScreen as a one-question quiz. When the question is not on
      * the device nothing happens — the unit screen only shows the
-     * button after the same lookup succeeded there.
-     */
+     * button after the same lookup succeeded there. */
     fun openQuestionById(qid: String) {
         viewModelScope.launch {
             val found = repository.findQuestionById(qid) ?: return@launch
             val (question, title) = found
-            navigateTo(
-                ScreenState.Quiz(
-                    title = title.ifBlank { "سؤال من البنك" },
-                    questions = listOf(question)
+            navigateTo( ScreenState.Quiz(
+                    title = title.ifBlank { "سؤال من البنك" }, questions = listOf(question)
                 )
             )
         }
     }
-
     /**
      * 1.2.77 (lag fix 1): loads the persisted lightweight index for
      * [path] into [UiState.subjectIndex] and returns it — null when
      * no index was built from the bytes the registry currently
      * holds (never parsed, or re-downloaded since). A synchronous
      * prefs read, main-safe exactly like the session-counts index
-     * read the «دورة كاملة» list already does on Main.
-     */
+     * read the «دورة كاملة» list already does on Main. */
     fun loadSubjectIndex(path: String): SubjectIndexEntry? {
         val index = repository.subjectIndexEntry(path)
         uiStateFlow.update { it.copy(subjectIndex = index, subjectIndexPath = path) }
         return index
     }
-
     /**
      * 1.2.77 (lag fix 1): the topic screen renders from the
      * lightweight subject index, so the warm calls from
@@ -817,17 +697,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * the screen reads the index. The full envelope still parses
      * (through the repository, with in-flight dedup) when no index
      * exists, and on every quiz open through the repository calls
-     * below — the only places that need the questions themselves.
-     */
+     * below — the only places that need the questions themselves. */
     suspend fun getSubjectEnvelope(path: String): SubjectEnvelope? {
         if (repository.subjectIndexEntry(path) != null) return null
         return repository.getSubjectEnvelope(path)
     }
-
     suspend fun getCasesEnvelope(): CasesEnvelope? {
         return repository.getCasesEnvelope()
     }
-
     /** Silent background refresh of one installed section (cache
      * audit fix F7, 1.2.45): true when a newer copy was downloaded
      * and installed. Used by the cases list, which previously
