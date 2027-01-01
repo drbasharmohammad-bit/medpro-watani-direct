@@ -1,0 +1,19 @@
+# MedArena Nakama config. CHANGE every key before public deployment.
+name: medarena-nakama
+logger:
+  level: INFO
+socket:
+  server_key: "defaultkey"
+  port: 7350
+session:
+  encryption_key: "medarena-change-session-key"
+  refresh_encryption_key: "medarena-change-refresh-key"
+runtime:
+  js_entrypoint: "modules/index.js"
+console:
+  port: 7351
+  username: "admin"
+  password: "change-this-password"
+matchmaker:
+  max_tickets: 3
+  interval_sec: 2
