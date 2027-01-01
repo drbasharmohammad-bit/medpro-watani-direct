@@ -220,11 +220,18 @@ suspend fun MainViewModel.downloadMedBossBookOffline(
         topic.refs.others.values.flatten().forEach { paths += it.file }
         topic.refs.board.forEach { paths += it.file }
     }
-    // One manifest for the whole book, never one fetch per file.
-    val manifestFiles = uiStateFlow.value.files.takeIf { files ->
-        paths.all { it in files }
-    } ?: repository.fetchManifest().getOrNull()?.files
-        ?: uiStateFlow.value.files
+    // One manifest for the whole book, never one fetch per file —
+    // and no fetch at all when every file is already local, so a
+    // fully-downloaded book completes offline with no network.
+    val anyMissing = paths.any { !medBossLocalExists(it) }
+    val manifestFiles = if (!anyMissing) {
+        uiStateFlow.value.files
+    } else {
+        uiStateFlow.value.files.takeIf { files ->
+            paths.all { it in files }
+        } ?: repository.fetchManifest().getOrNull()?.files
+            ?: uiStateFlow.value.files
+    }
     val sizes = paths.associateWith { path ->
         manifestFiles[path]?.size?.takeIf { it > 0L }
             ?: repository.sectionFileSizeBytes(path)

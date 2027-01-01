@@ -113,6 +113,11 @@ class MedBoss120IntegrationTest {
         while (state?.finished != true &&
             System.currentTimeMillis() < deadline
         ) {
+            // viewModelScope rides the main looper, paused under
+            // Robolectric until idled.
+            org.robolectric.Shadows.shadowOf(
+                android.os.Looper.getMainLooper()
+            ).idle()
             Thread.sleep(50L)
             state = MedBossDownloadState.states.value[
                 "medboss/medboss/hematology.json"
