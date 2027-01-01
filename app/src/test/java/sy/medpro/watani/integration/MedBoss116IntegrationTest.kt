@@ -20,6 +20,8 @@ import sy.medpro.watani.ui.medboss.MedBossScreen
 import sy.medpro.watani.ui.theme.WataniTheme
 import sy.medpro.watani.ui.viewmodel.MainViewModel
 import sy.medpro.watani.ui.viewmodel.ScreenState
+import sy.medpro.watani.data.MedBossRef
+import sy.medpro.watani.ui.viewmodel.resolveMedBossQuestions
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -127,6 +129,12 @@ class MedBoss116IntegrationTest {
         waitText("البورد 1")
         composeRule.onNodeWithText("البورد 1").performClick()
         waitText("أسئلة البورد")
+        val resolved = kotlinx.coroutines.runBlocking {
+            viewModel.resolveMedBossQuestions(
+                listOf(MedBossRef("b1", "medboss/board/internal.json"))
+            )
+        }
+        assertEquals("resolved board questions", 1, resolved.size)
         composeRule.onNodeWithText("1 سؤالاً — اضغط للبدء").performClick()
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             viewModel.uiState.value.screenState is ScreenState.Quiz ||
