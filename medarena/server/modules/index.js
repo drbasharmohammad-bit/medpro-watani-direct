@@ -75,10 +75,49 @@ function InitModule(ctx, logger, nk, initializer) {
   });
   initializer.registerMatchmakerMatched(matchmakerMatched);
   initializer.registerRpc("create_match", rpcCreateMatch);
+  initializer.registerRpc("profile_set", rpcProfileSet);
+  initializer.registerRpc("profile_get", rpcProfileGet);
   try {
     nk.leaderboardCreate("cell_defender", false, "desc", "best", "", {});
   } catch (e) {
     logger.info("Leaderboard cell_defender already exists or pending: " + e);
   }
   logger.info("MedArena Nakama module loaded");
+}
+
+// Profile storage with privacy split: private object permission 1 (owner
+// only: name, age, country, year, points, achievements). Public object
+// permission 2 (any player: nickname, character, level only). No chat.
+function rpcProfileSet(ctx, logger, nk, payload) {
+  var data = {};
+  try { data = JSON.parse(payload || "{}"); } catch (e) { return JSON.stringify({ ok: false }); }
+  var priv = data.private || {};
+  var pub = data.public || {};
+  var cleanPriv = {
+    name: String(priv.name || "").slice(0, 60),
+    nickname: String(priv.nickname || "").slice(0, 32),
+    age: Math.max(0, Math.min(120, Number(priv.age) || 0)),
+    year: Math.max(1, Math.min(5, Number(priv.year) || 1)),
+    country: String(priv.country || "").slice(0, 60),
+    lang: priv.lang === "ar" ? "ar" : "en",
+    char: Math.max(0, Math.min(7, Number(priv.char) || 0)),
+    points: Math.max(0, Number(priv.points) || 0),
+    games: Math.max(0, Number(priv.games) || 0),
+    achievements: Array.isArray(priv.achievements) ? priv.achievements.slice(0, 50) : []
+  };
+  var cleanPub = {
+    nickname: String(pub.nickname || "").slice(0, 32),
+    char: Math.max(0, Math.min(7, Number(pub.char) || 0)),
+    level: Math.max(1, Number(pub.level) || 1)
+  };
+  nk.storageWrite([
+    { collection: "profile", key: "private", userId: ctx.userId, value: cleanPriv, permissionRead: 1, permissionWrite: 1 },
+    { collection: "profile", key: "public", userId: ctx.userId, value: cleanPub, permissionRead: 2, permissionWrite: 1 }
+  ]);
+  return JSON.stringify({ ok: true });
+}
+function rpcProfileGet(ctx, logger, nk, payload) {
+  var objs = nk.storageRead([{ collection: "profile", key: "private", userId: ctx.userId }]);
+  if (!objs || objs.length === 0) return JSON.stringify({});
+  return JSON.stringify(objs[0].value || {});
 }
