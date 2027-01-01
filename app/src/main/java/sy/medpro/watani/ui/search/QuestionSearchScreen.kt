@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -59,12 +60,25 @@ fun QuestionSearchScreen(onBack: () -> Unit) {
     val repo = remember { WataniRepository(context) }
     val index = remember { QuestionSearchIndex(context) }
     var indexedCount by remember { mutableIntStateOf(-1) }
+    // 1.2.116: فشل بناء الفهرس حالة ظاهرة مع إعادة محاولة —
+    // كان أي استثناء يترك indexedCount=-1 ودوّاراً أبدياً.
+    var indexFailed by remember { mutableStateOf(false) }
+    var indexRetry by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
     var hits by remember { mutableStateOf<List<QuestionSearchHit>>(emptyList()) }
     var opened by remember { mutableStateOf<QuestionSearchHit?>(null) }
 
-    LaunchedEffect(Unit) {
-        indexedCount = ensureQuestionSearchIndex(repo, index)
+    LaunchedEffect(indexRetry) {
+        indexFailed = false
+        indexedCount = -1
+        indexedCount = try {
+            ensureQuestionSearchIndex(repo, index)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            indexFailed = true
+            -1
+        }
     }
     LaunchedEffect(query, indexedCount) {
         if (indexedCount < 0 || query.isBlank()) {
@@ -102,6 +116,16 @@ fun QuestionSearchScreen(onBack: () -> Unit) {
             )
             Spacer(Modifier.height(8.dp))
             when {
+                indexFailed -> {
+                    Text(
+                        tr("تعذّر بناء فهرس البحث — حاول مجدداً."),
+                        fontSize = 13.sp
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = { indexRetry++ }) {
+                        Text(tr("إعادة المحاولة"))
+                    }
+                }
                 indexedCount < 0 -> {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     Text(tr("يُبنى فهرس البحث من الأسئلة المحمّلة…"), fontSize = 13.sp)

@@ -8,6 +8,7 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /**
@@ -47,18 +48,21 @@ object GoogleSignInHelper {
                 val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
                 val authCredential =
                     com.google.firebase.auth.GoogleAuthProvider.getCredential(googleIdTokenCredential.idToken, null)
+                // 1.2.116: مهلة لخطوة Firebase — مهمة لا تكتمل
+                // لا تترك زر الدخول دوّاراً أبدياً.
+                withTimeoutOrNull(60_000) {
                 suspendCancellableCoroutine { continuation ->
                     FirebaseAuth.getInstance().signInWithCredential(authCredential)
                         .addOnCompleteListener { task ->
                             if (task.isSuccessful) {
-                                continuation.resume(Result.success(Unit))
+                                if (continuation.isActive) continuation.resume(Result.success(Unit))
                             } else {
                                 // Raw Firebase detail -> log only (M14).
                                 android.util.Log.d(
                                     "GoogleSignInHelper",
                                     "firebase sign-in failed: ${task.exception}"
                                 )
-                                continuation.resume(
+                                if (continuation.isActive) continuation.resume(
                                     Result.failure(
                                         Exception("تعذر تسجيل الدخول — أعد المحاولة.")
                                     )
@@ -66,6 +70,9 @@ object GoogleSignInHelper {
                             }
                         }
                 }
+                } ?: Result.failure(
+                    Exception("تأخر تسجيل الدخول — تحقق من الاتصال وحاول مجدداً.")
+                )
             } else {
                 Result.failure(Exception("نوع الاعتماد غير متوافق."))
             }

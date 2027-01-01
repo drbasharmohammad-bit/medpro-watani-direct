@@ -130,7 +130,17 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
         // 1.2.31: the sweep (decrypt + parse of every downloaded
         // bank) ran on the main thread here — opening this screen
         // froze the UI for seconds on a big install. IO now.
-        val list = loadDailyPool(context, forceReload = reloadTick > 0)
+        // 1.2.116: مهلة حاسمة وتصفية دائمة — فشل/بطء الجلب
+        // ينتهي بحالة فارغة مع إعادة محاولة، لا دوّار أبدي.
+        val list = try {
+            kotlinx.coroutines.withTimeoutOrNull(60_000) {
+                loadDailyPool(context, forceReload = reloadTick > 0)
+            }.orEmpty()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
         state.allQuestions = list
         state.selectedQuestion = DailyChallengeSource.pickForDay(list, System.currentTimeMillis())
         state.loading = false

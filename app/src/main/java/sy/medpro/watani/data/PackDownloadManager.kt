@@ -89,6 +89,14 @@ object PackDownloadManager {
                     }
                     lastError = result.exceptionOrNull()?.message
                         ?.takeIf { it.isNotBlank() }
+                    // 1.2.116: الرفض الحاسم (404/400/410 أو قرار
+                    // تفعيل/جهاز) لا يشفى بإعادة المحاولة —
+                    // يُعرض فوراً بدل 3 جولات × إعادة تحميل.
+                    val cause = result.exceptionOrNull()
+                    if (cause is TerminalSectionFetchException ||
+                        (cause is HttpDownloadException &&
+                            cause.code in setOf(400, 404, 410))
+                    ) break
                     if (attempt < MAX_ATTEMPTS) {
                         kotlinx.coroutines.delay(
                             RETRY_BACKOFF_MS * attempt
