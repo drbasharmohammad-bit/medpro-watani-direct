@@ -84,6 +84,15 @@ func load_prefs() -> void:
 		year = int(cfg.get_value("prefs", "year", 1))
 		char_idx = int(cfg.get_value("prefs", "char", 0))
 		coins = int(cfg.get_value("prefs", "coins", 1250))
+		profile["name"] = str(cfg.get_value("profile", "name", ""))
+		profile["nickname"] = str(cfg.get_value("profile", "nickname", ""))
+		profile["age"] = int(cfg.get_value("profile", "age", 0))
+		profile["country"] = str(cfg.get_value("profile", "country", ""))
+		profile["points"] = int(cfg.get_value("profile", "points", 0))
+		profile["games"] = int(cfg.get_value("profile", "games", 0))
+		profile["achievements"] = cfg.get_value("profile", "achievements", [])
+		profile["account"] = str(cfg.get_value("profile", "account", "guest"))
+		profile["email"] = str(cfg.get_value("profile", "email", ""))
 
 func save_prefs() -> void:
 	var cfg := ConfigFile.new()
@@ -91,6 +100,15 @@ func save_prefs() -> void:
 	cfg.set_value("prefs", "year", year)
 	cfg.set_value("prefs", "char", char_idx)
 	cfg.set_value("prefs", "coins", coins)
+	cfg.set_value("profile", "name", str(profile["name"]))
+	cfg.set_value("profile", "nickname", str(profile["nickname"]))
+	cfg.set_value("profile", "age", int(profile["age"]))
+	cfg.set_value("profile", "country", str(profile["country"]))
+	cfg.set_value("profile", "points", int(profile["points"]))
+	cfg.set_value("profile", "games", int(profile["games"]))
+	cfg.set_value("profile", "achievements", profile["achievements"])
+	cfg.set_value("profile", "account", str(profile["account"]))
+	cfg.set_value("profile", "email", str(profile["email"]))
 	cfg.save("user://medarena.cfg")
 
 func mat(c: Color, emission := 0.0) -> StandardMaterial3D:
@@ -438,7 +456,7 @@ func show_lobby() -> void:
 	# Top bar
 	panel(root, Vector2(14, 14), Vector2(w - 28, 76), Color(0.03, 0.10, 0.22, 0.82))
 	label(root, "MedArena", 40, Vector2(28, 26), 250, Color(1.0, 0.85, 0.25), HORIZONTAL_ALIGNMENT_LEFT)
-	label(root, "Lv.12", 28, Vector2(w - 430, 32), 110, Color(0.55, 0.95, 1.0))
+	label(root, "Lv.%d" % profile_level(), 28, Vector2(w - 430, 32), 110, Color(0.55, 0.95, 1.0))
 	label(root, "● %d" % coins, 28, Vector2(w - 320, 32), 140, Color(1.0, 0.85, 0.25))
 	label(root, "◆ %d" % gems, 28, Vector2(w - 180, 32), 110, Color(0.45, 0.90, 1.0))
 	var langb := button(root, "EN/ع", Vector2(w - 92, 24), Vector2(66, 56), Color(0.16, 0.30, 0.55), 24)
@@ -447,6 +465,10 @@ func show_lobby() -> void:
 		save_prefs()
 		show_lobby())
 	label(root, t("Year %d Arena" % year, "ساحة السنة %d" % year), 30, Vector2(0, 104), w, Color(0.85, 0.95, 1.0))
+	var profb := button(root, t("👤 PROFILE", "👤 ملفي"), Vector2(16, 96), Vector2(190, 56), Color(0.20, 0.45, 0.85, 0.95), 26)
+	profb.pressed.connect(show_profile)
+	if str(profile["nickname"]) != "":
+		label(root, str(profile["nickname"]), 26, Vector2(w - 316, 104), 300, Color(1.0, 0.92, 0.55), HORIZONTAL_ALIGNMENT_RIGHT)
 	# Character switcher
 	var d: Dictionary = CHARS[char_idx]
 	var prev := button(root, "◀", Vector2(26, vh() * 0.42), Vector2(74, 92), Color(0.10, 0.35, 0.70, 0.92), 42)
@@ -689,7 +711,19 @@ func finish_game(won: bool) -> void:
 	firing = false
 	var reward := 100 + score / 10 if won else score / 20
 	coins += reward
+	profile["points"] = int(profile["points"]) + score
+	profile["games"] = int(profile["games"]) + 1
+	unlock_achievement("first_game")
+	if won:
+		unlock_achievement("first_win")
+	if score >= 1000:
+		unlock_achievement("score_1000")
+	if int(profile["games"]) >= 10:
+		unlock_achievement("games_10")
+	if profile_level() >= 5:
+		unlock_achievement("level_5")
 	save_prefs()
+	profile_sync()
 	if online:
 		net_submit_score()
 	var w := vw()
@@ -909,6 +943,7 @@ func net_connect() -> void:
 		var data: Variant = JSON.parse_string(body.get_string_from_utf8())
 		if typeof(data) == TYPE_DICTIONARY:
 			net_token = str(data.get("token", ""))
+			profile_pull()
 			net_open_socket())
 	var scheme := "https" if net_cfg["use_ssl"] else "http"
 	var url := "%s://%s:%d/v2/account/authenticate/device?create=true" % [scheme, net_cfg["host"], int(net_cfg["port"])]
@@ -1106,3 +1141,195 @@ func update_br(delta: float) -> void:
 				var sn := sphere(world, 0.18, node.position + Vector3(0, 1.9, 0) + dir * 0.8, Color(1.0, 0.40, 0.45), 2.0)
 				shots.append({"node": sn, "vel": dir * 20.0, "life": 1.5, "enemy": true})
 	update_hud()
+
+# ---------- Account & profile (Nakama + offline guest) ----------
+# Privacy: age/name/country/year/email are private (storage permission 1 =
+# owner only). Other players only ever see nickname, character and level,
+# which the server stores separately as public. No free chat anywhere.
+var profile := {"name": "", "nickname": "", "age": 0, "country": "", "points": 0, "games": 0, "achievements": [], "account": "guest", "email": ""}
+var profile_status := ""
+
+func profile_level() -> int:
+	return 1 + int(profile["points"]) / 500
+
+func profile_public() -> Dictionary:
+	return {"nickname": str(profile["nickname"]), "char": char_idx, "level": profile_level()}
+
+func profile_private() -> Dictionary:
+	return {"name": str(profile["name"]), "nickname": str(profile["nickname"]), "age": int(profile["age"]), "year": year, "country": str(profile["country"]), "lang": lang, "char": char_idx, "points": int(profile["points"]), "games": int(profile["games"]), "achievements": profile["achievements"]}
+
+func unlock_achievement(id: String) -> void:
+	var ach: Array = profile["achievements"]
+	if not ach.has(id):
+		ach.append(id)
+		profile["achievements"] = ach
+
+func achievement_names() -> String:
+	var names := {"first_game": t("First match", "أول مباراة"), "first_win": t("First victory", "أول انتصار"), "score_1000": t("1000 points in a match", "1000 نقطة بمباراة"), "games_10": t("10 matches played", "10 مباريات"), "level_5": t("Reached level 5", "وصلت للمستوى 5")}
+	var out: Array = []
+	for id in profile["achievements"]:
+		out.append(str(names.get(str(id), str(id))))
+	return " • ".join(out) if out.size() > 0 else t("No achievements yet — play your first match!", "لا إنجازات بعد — العب أول مباراة!")
+
+func field(parent: Node, placeholder: String, value: String, pos: Vector2, sz: Vector2, secret := false) -> LineEdit:
+	var e := LineEdit.new()
+	e.placeholder_text = placeholder
+	e.text = value
+	e.secret = secret
+	e.position = pos
+	e.size = sz
+	e.add_theme_font_size_override("font_size", 28)
+	if font:
+		e.add_theme_font_override("font", font)
+	e.add_theme_stylebox_override("normal", style_box(Color(0.06, 0.14, 0.30, 0.95), 16))
+	e.add_theme_color_override("font_color", Color.WHITE)
+	parent.add_child(e)
+	return e
+
+func show_profile() -> void:
+	screen = "profile"
+	clear_ui()
+	save_prefs()
+	var w := vw()
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.add_child(root)
+	var p := panel(root, Vector2(w * 0.05, vh() * 0.03), Vector2(w * 0.90, vh() * 0.94), Color(0.03, 0.10, 0.22, 0.94))
+	label(p, t("👤 My Profile", "👤 ملفي الشخصي"), 44, Vector2(0, 14), p.size.x, Color(1.0, 0.85, 0.25))
+	var d: Dictionary = CHARS[char_idx]
+	label(p, t("Lv.%d • ★ %d points • %s" % [profile_level(), int(profile["points"]), t(str(d["name_en"]), str(d["name_ar"]))], "المستوى %d • ★ %d نقطة • %s" % [profile_level(), int(profile["points"]), t(str(d["name_en"]), str(d["name_ar"]))]), 27, Vector2(0, 76), p.size.x, Color(0.55, 0.95, 1.0))
+	label(p, t("🏅 ", "🏅 ") + achievement_names(), 23, Vector2(16, 116), p.size.x - 32, Color(1.0, 0.92, 0.55))
+	var fx := p.size.x * 0.06
+	var fw := p.size.x * 0.88
+	var y := 168.0
+	var f_name := field(p, t("Your name (private)", "اسمك (خاص)"), str(profile["name"]), Vector2(fx, y), Vector2(fw, 60)); y += 72
+	var f_nick := field(p, t("Nickname (shown to players)", "الاسم المستعار (يظهر للاعبين)"), str(profile["nickname"]), Vector2(fx, y), Vector2(fw, 60)); y += 72
+	var f_age := field(p, t("Age (private, never shown)", "العمر (خاص، لا يظهر أبداً)"), str(int(profile["age"])) if int(profile["age"]) > 0 else "", Vector2(fx, y), Vector2(fw * 0.48, 60))
+	var f_year := field(p, t("Year 1-5", "السنة 1-5"), str(year), Vector2(fx + fw * 0.52, y), Vector2(fw * 0.48, 60)); y += 72
+	var f_country := field(p, t("Country (private)", "البلد (خاص)"), str(profile["country"]), Vector2(fx, y), Vector2(fw, 60)); y += 72
+	var langb := button(p, t("Language: English — tap for العربية", "اللغة: العربية — اضغط للإنجليزية"), Vector2(fx, y), Vector2(fw, 58), Color(0.16, 0.30, 0.55), 26)
+	langb.pressed.connect(func() -> void:
+		lang = "ar" if lang == "en" else "en"
+		save_prefs()
+		show_profile())
+	y += 70
+	var saveb := button(p, t("💾 SAVE PROFILE", "💾 حفظ الملف"), Vector2(fx, y), Vector2(fw, 68), Color(0.08, 0.78, 0.35), 32)
+	saveb.pressed.connect(func() -> void:
+		profile["name"] = f_name.text.strip_edges()
+		profile["nickname"] = f_nick.text.strip_edges()
+		profile["age"] = clampi(int(f_age.text), 0, 120)
+		year = clampi(int(f_year.text), 1, 5)
+		profile["country"] = f_country.text.strip_edges()
+		save_prefs()
+		profile_sync()
+		profile_status = t("Saved ✓", "تم الحفظ ✓")
+		show_profile())
+	y += 82
+	label(p, t("Account: %s" % ("Guest (offline, progress saved on this phone)" if str(profile["account"]) == "guest" else str(profile["email"])), "الحساب: %s" % ("ضيف (أوفلاين، تقدمك محفوظ على هاتفك)" if str(profile["account"]) == "guest" else str(profile["email"]))), 24, Vector2(16, y), p.size.x - 32, Color(0.75, 0.92, 1.0))
+	y += 40
+	var f_email := field(p, t("Email", "البريد الإلكتروني"), str(profile["email"]), Vector2(fx, y), Vector2(fw, 58)); y += 68
+	var f_pass := field(p, t("Password", "كلمة المرور"), "", Vector2(fx, y), Vector2(fw, 58), true); y += 70
+	var loginb := button(p, t("🔐 LOG IN / CREATE ACCOUNT", "🔐 دخول / إنشاء حساب"), Vector2(fx, y), Vector2(fw * 0.64, 66), Color(0.55, 0.25, 0.95), 27)
+	loginb.pressed.connect(func() -> void:
+		profile["name"] = f_name.text.strip_edges()
+		profile["nickname"] = f_nick.text.strip_edges()
+		profile["age"] = clampi(int(f_age.text), 0, 120)
+		year = clampi(int(f_year.text), 1, 5)
+		profile["country"] = f_country.text.strip_edges()
+		save_prefs()
+		account_email_auth(f_email.text.strip_edges(), f_pass.text))
+	var backb := button(p, t("◀ BACK", "◀ رجوع"), Vector2(fx + fw * 0.68, y), Vector2(fw * 0.32, 66), Color(0.12, 0.42, 0.90), 28)
+	backb.pressed.connect(show_lobby)
+	y += 78
+	label(p, profile_status, 24, Vector2(16, y), p.size.x - 32, Color(0.65, 1.0, 0.70))
+
+func account_email_auth(email: String, password: String) -> void:
+	net_load_cfg()
+	if str(net_cfg["host"]) == "":
+		profile_status = t("Online server not deployed yet — you play as guest offline, progress is saved and will transfer later.", "خادم الأونلاين لم يُنشر بعد — تلعب ضيفاً أوفلاين، تقدمك محفوظ ويُحوَّل لاحقاً بلا ضياع.")
+		show_profile()
+		return
+	if email == "" or password.length() < 8:
+		profile_status = t("Enter an email and a password of 8+ characters.", "أدخل بريداً وكلمة مرور من 8 أحرف فأكثر.")
+		show_profile()
+		return
+	profile_status = t("Connecting…", "جارٍ الاتصال…")
+	show_profile()
+	# If we already hold a guest session, link email to it so progress carries
+	# over; otherwise authenticate (create=true registers a new account).
+	var scheme := "https" if net_cfg["use_ssl"] else "http"
+	var http := HTTPRequest.new()
+	add_child(http)
+	http.request_completed.connect(func(_r: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
+		http.queue_free()
+		if code == 200 or code == 201:
+			var data: Variant = JSON.parse_string(body.get_string_from_utf8())
+			if typeof(data) == TYPE_DICTIONARY and data.has("token"):
+				net_token = str(data["token"])
+			profile["account"] = "email"
+			profile["email"] = email
+			save_prefs()
+			profile_status = t("Logged in ✓ progress synced", "تم الدخول ✓ تقدمك متزامن")
+			profile_sync()
+		else:
+			profile_status = t("Login failed (%d). Check email/password." % code, "فشل الدخول (%d). تحقق من البريد وكلمة المرور." % code)
+		show_profile())
+	if net_token != "":
+		var url := "%s://%s:%d/v2/account/link/email" % [scheme, net_cfg["host"], int(net_cfg["port"])]
+		var headers := PackedStringArray(["Authorization: Bearer " + net_token, "Content-Type: application/json"])
+		http.request(url, headers, HTTPClient.METHOD_POST, JSON.stringify({"email": email, "password": password}))
+	else:
+		var url2 := "%s://%s:%d/v2/account/authenticate/email?create=true" % [scheme, net_cfg["host"], int(net_cfg["port"])]
+		var auth := Marshalls.utf8_to_base64(str(net_cfg["server_key"]) + ":")
+		var headers2 := PackedStringArray(["Authorization: Basic " + auth, "Content-Type: application/json"])
+		var uname := str(profile["nickname"]) if str(profile["nickname"]) != "" else email.split("@")[0]
+		http.request(url2, headers2, HTTPClient.METHOD_POST, JSON.stringify({"email": email, "password": password, "username": uname}))
+
+func profile_sync() -> void:
+	# Push private+public profile to Nakama via server RPC (server splits
+	# permissions). No-op offline; local save already holds everything.
+	net_load_cfg()
+	if net_token == "" or str(net_cfg["host"]) == "":
+		return
+	var scheme := "https" if net_cfg["use_ssl"] else "http"
+	var http := HTTPRequest.new()
+	add_child(http)
+	http.request_completed.connect(func(_r: int, _c: int, _h: PackedStringArray, _b: PackedByteArray) -> void: http.queue_free())
+	var url := "%s://%s:%d/v2/rpc/profile_set" % [scheme, net_cfg["host"], int(net_cfg["port"])]
+	var headers := PackedStringArray(["Authorization: Bearer " + net_token, "Content-Type: application/json"])
+	var payload := JSON.stringify({"private": profile_private(), "public": profile_public()})
+	http.request(url, headers, HTTPClient.METHOD_POST, JSON.stringify(payload))
+
+func profile_pull() -> void:
+	net_load_cfg()
+	if net_token == "" or str(net_cfg["host"]) == "":
+		return
+	var scheme := "https" if net_cfg["use_ssl"] else "http"
+	var http := HTTPRequest.new()
+	add_child(http)
+	http.request_completed.connect(func(_r: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
+		http.queue_free()
+		if code != 200:
+			return
+		var data: Variant = JSON.parse_string(body.get_string_from_utf8())
+		if typeof(data) != TYPE_DICTIONARY:
+			return
+		var inner: Variant = JSON.parse_string(str(data.get("payload", "{}")))
+		if typeof(inner) != TYPE_DICTIONARY or inner.is_empty():
+			profile_sync()
+			return
+		# Merge: keep the higher progress so nothing is ever lost.
+		profile["name"] = str(inner.get("name", profile["name"]))
+		profile["nickname"] = str(inner.get("nickname", profile["nickname"]))
+		profile["age"] = int(inner.get("age", profile["age"]))
+		profile["country"] = str(inner.get("country", profile["country"]))
+		profile["points"] = maxi(int(profile["points"]), int(inner.get("points", 0)))
+		profile["games"] = maxi(int(profile["games"]), int(inner.get("games", 0)))
+		for id in inner.get("achievements", []):
+			unlock_achievement(str(id))
+		year = clampi(int(inner.get("year", year)), 1, 5)
+		char_idx = clampi(int(inner.get("char", char_idx)), 0, CHARS.size() - 1)
+		save_prefs())
+	var url := "%s://%s:%d/v2/rpc/profile_get" % [scheme, net_cfg["host"], int(net_cfg["port"])]
+	var headers := PackedStringArray(["Authorization: Bearer " + net_token, "Content-Type: application/json"])
+	http.request(url, headers, HTTPClient.METHOD_POST, JSON.stringify("{}"))
