@@ -9,7 +9,7 @@ session:
   encryption_key: "medarena-change-session-key"
   refresh_encryption_key: "medarena-change-refresh-key"
 runtime:
-  js_entrypoint: "modules/index.js"
+  js_entrypoint: "index.js"
 console:
   port: 7351
   username: "admin"
