@@ -355,6 +355,21 @@ private fun ColumnScope.DrawerSheetList(
     onDrawerAction: (String) -> Unit
 ) {
     var drawerQuery by remember { mutableStateOf("") }
+    // 1.2.120: a stopped feature shows no entry at all — the
+    // crossword item appears only while its server gate is on.
+    val drawerContext = LocalContext.current
+    val crosswordEnabled = remember {
+        sy.medpro.watani.ui.crossword.CrosswordGate.cachedEnabled(drawerContext)
+    }
+    val visibleGroups = remember(crosswordEnabled) {
+        if (crosswordEnabled) {
+            drawerGroups
+        } else {
+            drawerGroups.map { (title, items) ->
+                title to items.filter { it != "الكلمات المتقاطعة" }
+            }
+        }
+    }
     // الدراسة مفتوحة افتراضياً، والبنود المستقلة الأربعة ظاهرة
     // دائماً فوق المجموعات فور فتح الدرج، بلا نقرة إضافية.
     var expandedGroup by remember { mutableStateOf<String?>("الدراسة") }
@@ -371,6 +386,7 @@ private fun ColumnScope.DrawerSheetList(
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
     )
     DrawerSheetItems(
+        groups = visibleGroups,
         query = drawerQuery,
         expandedGroup = expandedGroup,
         onToggleGroup = { groupTitle -> expandedGroup = if (expandedGroup == groupTitle) null else groupTitle },
@@ -380,6 +396,7 @@ private fun ColumnScope.DrawerSheetList(
 
 @Composable
 private fun ColumnScope.DrawerSheetItems(
+    groups: List<Pair<String, List<String>>>,
     query: String,
     expandedGroup: String?,
     onToggleGroup: (String) -> Unit,
@@ -390,7 +407,7 @@ private fun ColumnScope.DrawerSheetItems(
         modifier = Modifier.weight(1f)
     ) {
             if (query.isNotEmpty()) {
-                val matches = (drawerStandaloneItems + drawerGroups.flatMap { it.second })
+                val matches = (drawerStandaloneItems + groups.flatMap { it.second })
                     .filter { it.contains(query.trim()) }
                 if (matches.isEmpty()) {
                     item {
@@ -406,7 +423,7 @@ private fun ColumnScope.DrawerSheetItems(
             } else {
             // البنود المستقلة أولاً، خارج أي مجموعة (1.2.87).
             items(drawerStandaloneItems) { title -> destination(title) }
-            drawerGroups.forEach { (groupTitle, groupItems) ->
+            groups.forEach { (groupTitle, groupItems) ->
                 item {
                     DrawerGroupHeader(
                         title = groupTitle,

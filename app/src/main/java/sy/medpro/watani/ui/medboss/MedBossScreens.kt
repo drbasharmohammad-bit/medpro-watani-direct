@@ -73,8 +73,9 @@ import sy.medpro.watani.ui.viewmodel.openMedBossQuiz
  * subjects under each, topics inside a subject in its book index
  * order, and inside every topic the top bar in order: national,
  * Damascus, the other universities grouped by university, board
- * original only. All data comes from the server pack; missing
- * books show their place ready, with no invented topics. The
+ * original only. All data comes from the server pack; a book
+ * whose index has not arrived is hidden entirely (owner
+ * order 1.2.120) and appears when its index is published. The
  * last series/book/topic/tab is restored on re-entry.
  */
 
@@ -182,7 +183,12 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     }
     val series = index?.series?.firstOrNull { it.key == seriesKey }
         ?: index?.series?.firstOrNull()
-    val bookEntry = series?.books?.firstOrNull { it.subject == bookSubject }
+    // 1.2.120 (owner order): a book with no index yet never
+    // shows to students — no ready-place card, no mention. It
+    // appears by itself the day its index is published.
+    val bookEntry = series?.books?.firstOrNull {
+        it.subject == bookSubject && !it.placeholder && it.file != null
+    }
     LaunchedEffect(bookEntry?.file, bookRetry) {
         book = null
         bookFailed = false
@@ -356,10 +362,13 @@ private fun MedBossSeriesContent(
                 color = MaterialTheme.colorScheme.primary
             )
         }
-        items(series.books, key = { it.subject }) { entry ->
+        items(
+            series.books.filter { !it.placeholder && it.file != null },
+            key = { it.subject }
+        ) { entry ->
             LibCard(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = { if (!entry.placeholder) onBook(entry) }
+                onClick = { onBook(entry) }
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
@@ -369,11 +378,9 @@ private fun MedBossSeriesContent(
                         color = libHeading()
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(sy.medpro.watani.data.tr(if (entry.placeholder) {
-                            "مكانها جاهز — فهرسها قيد التحضير"
-                        } else {
+                    Text(sy.medpro.watani.data.tr(
                             "${entry.topicsCount} قسماً • ${entry.counts.total} سؤالاً"
-                        }),
+                        ),
                         fontSize = 13.sp,
                         color = libMuted()
                     )
@@ -403,7 +410,7 @@ private fun MedBossBookContent(
                 color = MaterialTheme.colorScheme.primary
             )
             Spacer(modifier = Modifier.height(10.dp))
-            if (!entry.placeholder && entry.file != null) {
+            if (entry.file != null) {
             val downloading = downloadProgress != null && !downloadProgress.finished
             Button(
                 onClick = onDownloadOffline,
@@ -448,16 +455,7 @@ private fun MedBossBookContent(
             )
             }
         }
-        if (entry.placeholder || entry.file == null) {
-            item {
-                Text(
-                    sy.medpro.watani.data.tr("مكانها جاهز — فهرسها قيد التحضير، وتُفتح فور وصول كتابها."),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = libMuted()
-                )
-            }
-        } else if (book == null && bookFailed) {
+        if (book == null && bookFailed) {
             item {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(

@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * الذي يعيد 404، وأعادت سياسة التحميل المحاولة 6 مرات ×
  * جولتين. هذا الاختبار يمشي مسارات الفتح كما يمشيها الطالب
  * على كاش قديم (نص عادي بموقت قديم، صيغة ما قبل التشفير):
- * فتح القسم، كتاب، كتاب مفقود مكانه جاهز، موضوع، أسئلة
+ * فتح القسم، كتاب، كتاب بلا فهرس مخفي، موضوع، أسئلة
  * بورد، رجوع خطوة خطوة، وإعادة فتح القسم من الكاش نفسه
  * (أوفلاين بعد التحميل). مسار بلا كاش وبلا شبكة يجب أن
  * ينتهي برسالة وزر إعادة محاولة لا بدوّار أبدي.
@@ -113,9 +113,8 @@ class MedBoss116IntegrationTest {
         // فتح القسم من الكاش القديم: الكتب والمكان الجاهز.
         waitText("الدموية")
         composeRule.onNodeWithText("الدموية").assertExists()
-        composeRule.onNodeWithText(
-            "مكانها جاهز — فهرسها قيد التحضير", substring = true
-        ).assertExists()
+        // 1.2.120: a book with no index never shows to students.
+        composeRule.onNodeWithText("الجلدية").assertDoesNotExist()
         composeRule.onNodeWithText("جارٍ تجهيز القسم", substring = true)
             .assertDoesNotExist()
 

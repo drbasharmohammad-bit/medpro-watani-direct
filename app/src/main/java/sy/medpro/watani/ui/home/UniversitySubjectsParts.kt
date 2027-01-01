@@ -1,26 +1,9 @@
 @file:Suppress("LongMethod") // 1.2.106 download system
 package sy.medpro.watani.ui.home
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import sy.medpro.watani.data.ManifestFileEntry
-import sy.medpro.watani.ui.theme.brandInk
 
 /** The subject rows of [UniversitySubjectsScreen] (detekt cure,
  * batch 5.3 follow-up): the per-entry pair verdict and the
@@ -36,12 +19,11 @@ internal fun LazyListScope.universitySubjectItems(
     onPauseSection: (String) -> Unit = {},
     onCancelSection: (String) -> Unit = {}
 ) {
-    // 1.2.75: a university with no subjects in the manifest yet
-    // (the private university, until its first files are uploaded
-    // to dawrat_jami3at/private/) shows a coming-soon state
-    // instead of an empty list.
+    // 1.2.120: no subjects = nothing shown. A university with
+    // no published files never reaches this screen at all
+    // (universitiesFromManifest hides it), and an empty list
+    // here renders no coming-soon placeholder.
     if (univFiles.isEmpty() && yearsOnlyFiles.isEmpty()) {
-        item { UniversitySubjectsEmptyState() }
         return
     }
     val files = state.files
@@ -112,34 +94,6 @@ internal fun LazyListScope.universitySubjectItems(
             onOpenClick = { onOpenYearsSubject(path, subjectName) },
             onPauseClick = { onPauseSection(path) },
             onCancelClick = { onCancelSection(path) }
-        )
-    }
-}
-
-/** The coming-soon state for a university with no subjects yet
- * (1.2.75): the same centred icon + title + message shape as
- * AnkiEmptyState, as a lazy-list item under the screen header. */
-@Composable
-private fun UniversitySubjectsEmptyState() {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 64.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Icon(
-            Icons.Default.School,
-            contentDescription = null,
-            tint = brandInk(),
-            modifier = Modifier.size(64.dp)
-        )
-        Text(sy.medpro.watani.data.tr("تظهر قريباً"),
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp,
-            textAlign = TextAlign.Center
-        )
-        Text(sy.medpro.watani.data.tr("لا توجد مواد لهذه الجامعة بعد — ستظهر موادها هنا فور رفعها."),
-            fontSize = 13.sp,
-            textAlign = TextAlign.Center
         )
     }
 }

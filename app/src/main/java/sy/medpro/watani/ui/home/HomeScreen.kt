@@ -88,14 +88,11 @@ private val knownUniversityNames = mapOf(
     "private" to "جامعة خاصة"
 )
 
-/** Universities with no published files yet that must still appear
- * in the home list: `private` (جامعة خاصة) shows the coming-soon
- * state ("تظهر قريباً") until its first files are uploaded to
- * `dawrat_jami3at/private/`. Without this, the manifest-driven
- * list would drop it entirely — it is the only known university
- * with no manifest files (verified against the live manifest,
- * 2026-12-08: all other seven have files). */
-private val permanentUniversities = setOf("private", "watani_important")
+/** Universities that must appear in the home list even though
+ * their key is not a university folder in the manifest
+ * (`watani_important` — Damascus-important, a manifest folder
+ * beside the university names). */
+private val permanentUniversities = setOf("watani_important")
 
 /** Manifest-driven university list (1.2.78): the university keys
  * are the second path segment of files under `dawrat_jami3at/<key>/`,
@@ -105,8 +102,9 @@ private val permanentUniversities = setOf("private", "watani_important")
  * never surface as a university. Known keys keep their Arabic
  * names above, in that order; any unknown future folder follows,
  * sorted, with a readable title derived from its key. The one
- * exception is [permanentUniversities]: `private` stays in the
- * list even with no files yet, showing the coming-soon state. */
+ * exception is [permanentUniversities]. A university with no
+ * published files yet (e.g. `private`) never shows to students
+ * (owner order 1.2.120); it appears when its first files land. */
 fun universitiesFromManifest(
     files: Map<String, ManifestFileEntry>
 ): List<Pair<String, String>> {

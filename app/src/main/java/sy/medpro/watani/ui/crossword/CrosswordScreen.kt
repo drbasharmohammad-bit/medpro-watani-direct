@@ -71,8 +71,8 @@ fun CrosswordScreen(onBack: () -> Unit) {
             if (!enabled) {
                 CrosswordHeader("الكلمات المتقاطعة", "ميد برو", points = null, onBack = onBack)
                 CrosswordMessage(
-                    title = sy.medpro.watani.data.tr("متوقفة مؤقتاً"),
-                    body = "الكلمات المتقاطعة متوقفة حالياً، ترجع قريباً إن شاء الله",
+                    title = sy.medpro.watani.data.tr("الكلمات المتقاطعة"),
+                    body = "غير متاحة حالياً",
                     actionLabel = "رجوع",
                     onAction = onBack
                 )
