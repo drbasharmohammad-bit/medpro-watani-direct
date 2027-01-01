@@ -82,7 +82,11 @@ class MedBoss116IntegrationTest {
             """
             {"section":"بورد داخلية","count":1,"questions":[
               {"id":"b1","text":"سؤال بورد عن فقر الدم؟",
-               "options":["خيار صحيح","خيار خاطئ"],"correct":0}]}
+               "options":["خيار صحيح","خيار خاطئ"],
+               "optionLabels":["أ","ب"],"correct":0,
+               "correctIndices":[0],"explanation":"شرح",
+               "classification":"بورد","section":"بورد داخلية",
+               "title":"فقر الدم"}]}
             """.trimIndent()
         )
     }
