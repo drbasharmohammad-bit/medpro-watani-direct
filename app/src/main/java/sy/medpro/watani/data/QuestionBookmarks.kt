@@ -153,7 +153,10 @@ data class SavedQuestion(
  * the mistakes bank, so saved questions belong to the signed-in
  * student). No network is involved anywhere in this class:
  * nothing here is ever uploaded or synced. */
-class SavedQuestionsStore(private val context: Context) {
+class SavedQuestionsStore(
+    private val context: Context,
+    private val prefsBase: String = "watani_saved_questions"
+) {
 
     /** The saved question for this key, or null. */
     fun get(key: String): SavedQuestion? =
@@ -223,10 +226,16 @@ class SavedQuestionsStore(private val context: Context) {
         } catch (_: Exception) {
             null
         }
-        return if (uid.isNullOrBlank()) "watani_saved_questions" else "watani_saved_questions_$uid"
+        return if (uid.isNullOrBlank()) prefsBase else "${prefsBase}_$uid"
     }
 
     companion object {
         private const val KEY_ENTRIES = "entries_json"
+
+        /** «المفضلة» payload store (1.2.119): same full-payload
+         * rows as saved questions, in their own per-account
+         * file, so a hearted question opens from its list. */
+        fun favorites(context: Context): SavedQuestionsStore =
+            SavedQuestionsStore(context, "watani_favorite_questions")
     }
 }
