@@ -1,5 +1,6 @@
 package sy.medpro.watani.ui.quiz
 
+import android.content.Context
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
@@ -95,5 +96,62 @@ internal fun QuestionBookmarkButton(
             tint = if (saved) brandInk() else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             modifier = Modifier.size(20.dp)
         )
+    }
+}
+
+/** Builds the favorites payload for the heart toggle (1.2.119).
+ * The row key IS the heart key (question id, or stem when the
+ * question carries no id) so the favorites list, the heart state
+ * and the gateway fav_list always name the same question. */
+fun buildFavoriteQuestion(
+    question: QuestionDto,
+    feedback: QuestionFeedbackContext?,
+    subjectLabel: String,
+    favKey: String
+): SavedQuestion? {
+    if (feedback != null) {
+        return buildSavedQuestion(question, feedback, feedback.ltr)
+            ?.copy(key = favKey)
+    }
+    val stem = safeText(question.text).trim()
+    if (favKey.isBlank() || stem.isBlank()) return null
+    val options = safeOptionTexts(question.options ?: emptyList())
+    return SavedQuestion(
+        key = favKey,
+        questionId = question.id?.trim().orEmpty(),
+        sourcePath = "",
+        subject = subjectLabel,
+        title = subjectLabel,
+        stem = stem,
+        options = options,
+        correctIndices = getCorrectIndices(question, options),
+        explanation = safeText(question.explanation).trim(),
+        whyCorrect = question.whyCorrect?.trim()?.ifBlank { null },
+        whyWrong = question.whyWrong?.mapValues { (_, v) -> safeText(v) },
+        summary = question.summary?.trim()?.ifBlank { null },
+        zubda = question.zubda?.trim()?.ifBlank { null },
+        ltr = false,
+        savedAt = System.currentTimeMillis()
+    )
+}
+
+/** Keeps the favorites payload in step with the heart: adding a
+ * favorite stores the full question, removing it deletes the
+ * payload. The fav_list set itself stays the gateway-synced
+ * record; this is the local half that makes the list open. */
+internal fun syncFavoritePayload(
+    context: Context,
+    question: QuestionDto,
+    feedback: QuestionFeedbackContext?,
+    subjectLabel: String,
+    favKey: String,
+    isFavoriteAfterToggle: Boolean
+) {
+    val store = SavedQuestionsStore.favorites(context)
+    if (isFavoriteAfterToggle) {
+        buildFavoriteQuestion(question, feedback, subjectLabel, favKey)
+            ?.let { store.save(it) }
+    } else {
+        store.delete(favKey)
     }
 }
