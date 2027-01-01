@@ -33,6 +33,7 @@ object GoogleSignInHelper {
     private const val SERVER_CLIENT_ID =
         "660952704333-8cdodgfk7prfj3sv70725fu6oq9h0mjr.apps.googleusercontent.com"
 
+    @Suppress("TooGenericExceptionCaught")
     suspend fun signInWithGoogle(context: Context): Result<Unit> {
         return try {
             val credentialManager = CredentialManager.create(context)
@@ -52,7 +53,7 @@ object GoogleSignInHelper {
                     com.google.firebase.auth.GoogleAuthProvider.getCredential(googleIdTokenCredential.idToken, null)
                 // 1.2.116: مهلة لخطوة Firebase — مهمة لا تكتمل
                 // لا تترك زر الدخول دوّاراً أبدياً.
-                withTimeoutOrNull(60_000) {
+                withTimeoutOrNull(FIREBASE_SIGN_IN_TIMEOUT_MS) {
                 suspendCancellableCoroutine { continuation ->
                     FirebaseAuth.getInstance().signInWithCredential(authCredential)
                         .addOnCompleteListener { task ->
