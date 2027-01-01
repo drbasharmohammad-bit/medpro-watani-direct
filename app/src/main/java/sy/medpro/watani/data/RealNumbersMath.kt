@@ -178,6 +178,7 @@ object QuizTimingMath {
      * بأكثر من ربع الشاشة، فلا يتنقّل المؤقت مع كل اهتزاز تمرير
      * ولا تضيع كسور الثانية عند كل تبديل.
      */
+    @Suppress("ReturnCount") // فروع حالة المؤقت: لا ظاهر/شرح/ثبات/أفضل
     fun pickActiveQuestion(
         visible: List<VisibleQuestionSpan>,
         viewportHeightPx: Int,
