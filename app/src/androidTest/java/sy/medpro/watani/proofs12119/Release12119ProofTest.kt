@@ -21,7 +21,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import sy.medpro.watani.data.SavedQuestion
+import sy.medpro.watani.data.QuestionSearchIndex
 import sy.medpro.watani.data.SavedQuestionsStore
+import sy.medpro.watani.data.SearchDoc
 import sy.medpro.watani.ui.drawer.FavoritesScreen
 import sy.medpro.watani.ui.theme.WataniTheme
 
@@ -123,5 +125,36 @@ class Release12119ProofTest {
         )
         assertTrue(SavedQuestionsStore.favorites(context).list().isEmpty())
         shoot("12119_3_favorites_empty.png")
+    }
+
+    @Test
+    fun legacyKeyResolvesByIdAndByStem() {
+        val context = InstrumentationRegistry.getInstrumentation()
+            .targetContext
+        val stem = "ما أشيع سبب لالتهاب الأذن الوسطى الحاد عند الأطفال؟"
+        val index = QuestionSearchIndex(context, dbName = null)
+        try {
+            index.rebuild(
+                listOf(
+                    SearchDoc(
+                        qid = "NAT-FAV-0001",
+                        sectionPath = "questions/الأذنية.json",
+                        subject = "الأذنية",
+                        topic = "التهاب الأذن",
+                        text = stem,
+                        options = listOf("المكورات الرئوية", "الفيروسات"),
+                        correctIndex = 0,
+                        explanation = "المكورات الرئوية هي الأشيع."
+                    )
+                ),
+                fingerprint = "fav119"
+            )
+            assertEquals(stem, index.findByQidOrText("NAT-FAV-0001")?.text)
+            assertEquals("NAT-FAV-0001", index.findByQidOrText(stem)?.qid)
+            assertEquals(null, index.findByQidOrText("NAT-UNKNOWN-9"))
+            assertEquals(null, index.findByQidOrText("  "))
+        } finally {
+            index.close()
+        }
     }
 }
