@@ -20,6 +20,8 @@ import sy.medpro.watani.ui.medboss.MedBossScreen
 import sy.medpro.watani.ui.theme.WataniTheme
 import sy.medpro.watani.ui.viewmodel.MainViewModel
 import sy.medpro.watani.ui.viewmodel.ScreenState
+import sy.medpro.watani.data.MedBossRef
+import sy.medpro.watani.ui.viewmodel.resolveMedBossQuestions
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -127,10 +129,23 @@ class MedBoss116IntegrationTest {
         waitText("البورد 1")
         composeRule.onNodeWithText("البورد 1").performClick()
         waitText("أسئلة البورد")
-        composeRule.onNodeWithText("أسئلة البورد").performClick()
-        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
-            viewModel.uiState.value.screenState is ScreenState.Quiz
+        val resolved = kotlinx.coroutines.runBlocking {
+            viewModel.resolveMedBossQuestions(
+                listOf(MedBossRef("b1", "medboss/board/internal.json"))
+            )
         }
+        assertEquals("resolved board questions", 1, resolved.size)
+        composeRule.onNodeWithText("1 سؤالاً — اضغط للبدء").performClick()
+        composeRule.waitUntil(timeoutMillis = WAIT_MS) {
+            viewModel.uiState.value.screenState is ScreenState.Quiz ||
+                composeRule.onAllNodes(hasText("تعذّر فتح الأسئلة", substring = true))
+                    .fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(
+            "quiz did not open; screen=" +
+                viewModel.uiState.value.screenState,
+            viewModel.uiState.value.screenState is ScreenState.Quiz
+        )
         val quiz = viewModel.uiState.value.screenState as ScreenState.Quiz
         assertEquals(1, quiz.questions.size)
         assertEquals("سؤال بورد عن فقر الدم؟", quiz.questions.first().text)
