@@ -67,6 +67,9 @@ class UworldBilingualToggleIntegrationTest {
         FIGURE_FILES.forEach { File(dir, it).writeBytes(png) }
     }
 
+    // One student journey end to end; splitting it would
+    // break the same-session language switch it proves.
+    @Suppress("LongMethod")
     @Test
     fun oneQuestionReadsInArabicThenEnglishInTheSameSession() {
         val arabic = arabicQuestion()
