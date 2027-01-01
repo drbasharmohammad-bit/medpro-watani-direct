@@ -62,7 +62,8 @@ class Favorites119Test {
         assertTrue(store.list().isEmpty())
 
         syncFavoritePayload(
-            context, question(), null, "الأذنية",
+            context,
+            buildFavoriteQuestion(question(), null, "الأذنية", "NAT-FAV-0001"),
             favKey = "NAT-FAV-0001", isFavoriteAfterToggle = true
         )
 
@@ -80,7 +81,7 @@ class Favorites119Test {
         assertTrue(SavedQuestionsStore(context).list().isEmpty())
 
         syncFavoritePayload(
-            context, question(), null, "الأذنية",
+            context, null,
             favKey = "NAT-FAV-0001", isFavoriteAfterToggle = false
         )
         assertTrue(SavedQuestionsStore.favorites(context).list().isEmpty())
