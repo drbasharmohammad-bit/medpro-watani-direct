@@ -1,0 +1,90 @@
+name: MedArena Android + Nakama test
+on:
+  push:
+    branches: [medarena-prototype]
+  workflow_dispatch:
+env:
+  GODOT_VERSION: "4.8"
+jobs:
+  nakama-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start free Nakama server (docker compose)
+        working-directory: medarena/server
+        run: |
+          docker compose up -d
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:7350/healthcheck; then echo "nakama healthy"; break; fi
+            sleep 3
+          done
+          curl -sf http://127.0.0.1:7350/healthcheck
+      - name: Two-player authoritative match smoke test
+        run: |
+          pip install --quiet websockets
+          python3 medarena/tools/smoke_nakama.py 127.0.0.1:7350
+      - name: Nakama logs on failure
+        if: failure()
+        working-directory: medarena/server
+        run: docker compose logs --tail=200
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: medarena
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode bundled font and icon
+        run: |
+          cat assets/thmanyahsans_bold.otf.b64.* | base64 -d > assets/thmanyahsans_bold.otf
+          cat icon.jpg.b64.* | base64 -d > icon.jpg
+          python3 -c "from PIL import Image; im=Image.open('icon.jpg').convert('RGB'); im.resize((512,512)).save('icon.png'); im.resize((1024,1024)).save('icon_1024.png')"
+          ls -la assets icon.png icon_1024.png
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Download Godot 4.8 + export templates
+        run: |
+          curl -L -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godotbin
+          chmod +x /tmp/godotbin/Godot_v${GODOT_VERSION}-stable_linux.x86_64
+          curl -L -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          unzip -q /tmp/templates.tpz -d /tmp/tpz
+          cp -r /tmp/tpz/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+          ls ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/ | head
+      - name: Configure editor settings + debug keystore
+        run: |
+          mkdir -p ~/.config/godot build
+          keytool -genkeypair -v -keystore /tmp/debug.keystore -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US"
+          cat > ~/.config/godot/editor_settings-${GODOT_VERSION}.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "/tmp/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+          cat ~/.config/godot/editor_settings-${GODOT_VERSION}.tres
+      - name: Import project (script + asset validation)
+        run: |
+          /tmp/godotbin/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path . --import 2>&1 | tee /tmp/import.log
+          grep -iE "SCRIPT ERROR|Parse Error|Failed to load" /tmp/import.log && exit 1 || echo "import clean"
+      - name: Export Android APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /tmp/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          /tmp/godotbin/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path . --export-debug "Android" build/MedArena.apk 2>&1 | tee /tmp/export.log
+          ls -la build/
+          test -s build/MedArena.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MedArena-APK
+          path: |
+            medarena/build/MedArena.apk
+            medarena/icon_1024.png
+          retention-days: 30
