@@ -135,7 +135,7 @@ fun DailyChallengeScreen(onBack: () -> Unit) {
         // 1.2.116: مهلة حاسمة وتصفية دائمة — فشل/بطء الجلب
         // ينتهي بحالة فارغة مع إعادة محاولة، لا دوّار أبدي.
         val list = try {
-            kotlinx.coroutines.withTimeoutOrNull(60_000) {
+            kotlinx.coroutines.withTimeoutOrNull(DAILY_CHALLENGE_LOAD_TIMEOUT_MS) {
                 loadDailyPool(context, forceReload = reloadTick > 0)
             }.orEmpty()
         } catch (e: kotlinx.coroutines.CancellationException) {

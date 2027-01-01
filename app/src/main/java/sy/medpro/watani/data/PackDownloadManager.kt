@@ -56,7 +56,9 @@ data class PackDownloadState(
  * download flow — manifest, then the verified atomic
  * [WataniRepository.downloadSection] — unchanged.
  */
-private val DEFINITIVE_HTTP_REFUSALS = setOf(400, 404, 410)
+private const val HTTP_BAD_REQUEST = 400
+private const val HTTP_NOT_FOUND = 404
+private const val HTTP_GONE = 410
 
 object PackDownloadManager {
 
@@ -67,6 +69,7 @@ object PackDownloadManager {
 
     /** Starts [path]'s first download on the process scope unless
      * one is already running for it. Never throws. */
+    @Suppress("LoopWithTooManyJumpStatements")
     fun startDownload(context: Context, path: String) {
         if (!markStarted(path)) return
         val appContext = context.applicationContext
@@ -97,7 +100,7 @@ object PackDownloadManager {
                     val cause = result.exceptionOrNull()
                     if (cause is TerminalSectionFetchException ||
                         (cause is HttpDownloadException &&
-                            cause.code in setOf(400, 404, 410))
+                            cause.code in setOf(HTTP_BAD_REQUEST, HTTP_NOT_FOUND, HTTP_GONE))
                     ) break
                     if (attempt < MAX_ATTEMPTS) {
                         kotlinx.coroutines.delay(

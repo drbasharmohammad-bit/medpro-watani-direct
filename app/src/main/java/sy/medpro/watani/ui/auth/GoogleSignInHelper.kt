@@ -25,9 +25,9 @@ import kotlin.coroutines.resume
  */
 // Catch convention: T14 documented keep — last-line catch logs and returns Result.failure with a user-visible Arabic
 // message; narrower credential types are handled separately in the same flow.
-@Suppress("TooGenericExceptionCaught")
 private const val FIREBASE_SIGN_IN_TIMEOUT_MS = 60_000L
 
+@Suppress("TooGenericExceptionCaught")
 object GoogleSignInHelper {
 
     private const val SERVER_CLIENT_ID =
@@ -52,7 +52,7 @@ object GoogleSignInHelper {
                     com.google.firebase.auth.GoogleAuthProvider.getCredential(googleIdTokenCredential.idToken, null)
                 // 1.2.116: مهلة لخطوة Firebase — مهمة لا تكتمل
                 // لا تترك زر الدخول دوّاراً أبدياً.
-                withTimeoutOrNull(60_000) {
+                withTimeoutOrNull(FIREBASE_SIGN_IN_TIMEOUT_MS) {
                 suspendCancellableCoroutine { continuation ->
                     FirebaseAuth.getInstance().signInWithCredential(authCredential)
                         .addOnCompleteListener { task ->
