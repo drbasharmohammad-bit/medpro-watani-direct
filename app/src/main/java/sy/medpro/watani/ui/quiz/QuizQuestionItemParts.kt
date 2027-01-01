@@ -78,7 +78,15 @@ internal fun QuizQuestionItem(
     val isAnswered = selectedOption != null
     val correctIndices = getCorrectIndices(question, options)
     val ruledOutSet = session.ruledOutMap[index] ?: emptySet()
+    // 1.2.117: زمن السؤال ظاهر وهو يُحلّ لا بعد الإجابة فقط:
+    // المجاب زمنه المسجل، والفعّال عدّاده الجاري لحظة بلحظة،
+    // وغير الفعّال جزئيه المحفوظ إن وجد.
     val timeTaken = session.questionTimes[index]
+        ?: if (index == session.activeQuestionIndex) {
+            session.activeQuestionTimerSeconds
+        } else {
+            session.questionPartialTimes[index]?.takeIf { it > 0 }
+        }
     // «دورة كاملة» (1.2.26): in an assembled
     // full-dawra quiz each question keeps its
     // OWN subject — for the share-card label,
@@ -123,6 +131,7 @@ internal fun toggleQuizRuleOut(
 ) {
     if (!isAnswered) {
         // الشطب تفاعل مع السؤال: يصير الفعّال ويجري مؤقته.
+        session.lastAnsweredIndex = null
         activateQuizQuestion(session, index)
         val currentSet = session.ruledOutMap[index] ?: emptySet()
         val updatedSet = if (currentSet.contains(optIdx)) currentSet - optIdx else currentSet + optIdx
@@ -137,8 +146,12 @@ internal fun handleQuizOptionTap(
     sectionSubject: String?,
     meta: QuizItemMeta
 ) {
+    // تغيير إجابة مجاب لا يحدث أصلاً (اللمس يُرفض)، فلا مضاعفة
+    // زمن ولا فساد متوسط.
     if (tapIsAnswered(session, tap.index)) return
     val index = tap.index
+    val activeBefore = session.activeQuestionIndex
+    val hadPartial = (session.questionPartialTimes[index] ?: 0) > 0
     val newAnswers = session.selectedAnswers.toMutableMap()
     newAnswers[index] = optionIndex
     session.selectedAnswers = newAnswers
@@ -149,8 +162,16 @@ internal fun handleQuizOptionTap(
     }
     session.questionPartialTimes = session.questionPartialTimes - index
     // 1.2.114: بعد الإجابة لا سؤال فعّالاً — زمن قراءة الشرح
-    // لا يُنسب للتالي؛ يبدأ مؤقته عند صعوده أو الشطب عليه.
+    // لا يُنسب للتالي؛ يبدأ مؤقته عند صعوده أو الشطب عليه
+    // (1.2.117: أو عند صيرورته الأكثر ظهوراً).
+    session.lastAnsweredIndex = index
     activateQuizQuestion(session, null)
+    // 1.2.117: إن نُسب الزمن الجاري للملموس (غير الفعّال بلا
+    // جزئي) فلا يبقى جزئياً للفعّال السابق وإلا حُسب مرتين.
+    if (activeBefore != null && activeBefore != index && !hadPartial) {
+        session.questionPartialTimes =
+            session.questionPartialTimes - activeBefore
+    }
     // F-08: an empty correctIndices means the
     // question's key is invalid — the tap is
     // shown as selected above, but the question

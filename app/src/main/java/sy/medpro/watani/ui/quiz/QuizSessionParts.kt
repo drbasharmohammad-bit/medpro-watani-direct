@@ -92,7 +92,10 @@ internal class QuizUiStates(
     // 1.2.113: questions whose solution the student revealed one
     // by one inside «اختبر نفسك» (owner's order) — per question,
     // the rest stay hidden; reset clears it with the answers.
-    val revealed: MutableState<Set<Int>>
+    val revealed: MutableState<Set<Int>>,
+    // 1.2.117: آخر سؤال أُجيب — ما دام شرحه الأكثر ظهوراً لا
+    // يبدأ مؤقت التالي (زمن قراءة الشرح لا يُنسب لغيره).
+    val lastAnswered: MutableState<Int?>
 )
 
 internal class QuizDerivedKeys(
@@ -133,6 +136,7 @@ internal class QuizSessionState(
     var lastVisibleQuestionKey by ui.position
     var selfTestMode by ui.selfTest
     var revealedSolutions by ui.revealed
+    var lastAnsweredIndex by ui.lastAnswered
 }
 
 @Composable
@@ -181,6 +185,7 @@ internal fun rememberQuizSessionState(
         mutableStateOf<Set<Int>>(emptySet())
     }
     val positionState = remember { mutableStateOf<String?>(null) }
+    val lastAnsweredState = remember { mutableStateOf<Int?>(null) }
     // 1.2.93: the saved student choice (default ON the first
     // time) decides the full-dawra sitting's opening state.
     val selfTestState = remember {
@@ -193,7 +198,8 @@ internal fun rememberQuizSessionState(
             timerState, timerClock, sessionTimerState, sessionClock,
             activeQuestionState, resumedState, persistTickState,
             referenceState, restoredState,
-            resetState, positionState, selfTestState, revealedState
+            resetState, positionState, selfTestState, revealedState,
+            lastAnsweredState
         ),
         QuizSourceMeta(sourcePath, subjectName, title)
     )
@@ -205,7 +211,8 @@ internal fun rememberQuizSessionState(
             timerState, timerClock, sessionTimerState, sessionClock,
             activeQuestionState, resumedState, persistTickState,
             referenceState, restoredState,
-            resetState, positionState, selfTestState, revealedState
+            resetState, positionState, selfTestState, revealedState,
+            lastAnsweredState
         ),
         keys = derived.first,
         stats = derived.second
@@ -241,17 +248,21 @@ internal fun activateQuizQuestion(session: QuizSessionState, index: Int?) {
     session.activeQuestionTimerSeconds = savedPartial
 }
 
-/** زمن حلّ سؤال عند لمس إجابته: جزئيه المحفوظ + جاريه إن كان فعّالاً. */
-internal fun quizAnswerSeconds(session: QuizSessionState, index: Int): Int {
-    val partial = session.questionPartialTimes[index] ?: 0
-    val running = if (session.activeQuestionIndex == index) {
-        session.timerClock.elapsedSeconds(SystemClock.elapsedRealtime())
-    } else {
-        0
-    }
-    // الجزئي محفوظ داخل الساعة نفسها عند التفعيل، فلا يُجمع مرتين.
-    return if (session.activeQuestionIndex == index) running else partial
-}
+/**
+ * زمن حلّ سؤال عند لمس إجابته (1.2.117): الحساب النقي في
+ * [sy.medpro.watani.data.QuizTimingMath.answerSeconds] — جاري
+ * الفعّال، أو الجزئي المحفوظ، أو الجاري منسوباً للملموس بدل
+ * صفر كاذب. الجزئي محفوظ داخل الساعة نفسها عند التفعيل، فلا
+ * يُجمع مرتين.
+ */
+internal fun quizAnswerSeconds(session: QuizSessionState, index: Int): Int =
+    sy.medpro.watani.data.QuizTimingMath.answerSeconds(
+        index = index,
+        activeIndex = session.activeQuestionIndex,
+        activeRunningSeconds = session.timerClock
+            .elapsedSeconds(SystemClock.elapsedRealtime()),
+        partialSeconds = session.questionPartialTimes[index] ?: 0
+    )
 
 @Composable
 internal fun QuizInitEffect(session: QuizSessionState) {
@@ -372,16 +383,37 @@ internal fun QuizScrollPositionEffect(session: QuizSessionState) {
                 if (key != null && key != session.lastVisibleQuestionKey) {
                     session.lastVisibleQuestionKey = key
                 }
-                // 1.2.114: السؤال الصاعد للأعلى هو الفعّال إن لم
-                // يُجب؛ المجاب (قراءة شرحه) يوقف مؤقت السؤال.
-                val topIndex = displayOrder.getOrNull(listIndex)
-                if (session.progressRestored) {
-                    activateQuizQuestion(
-                        session,
-                        topIndex?.takeIf { it !in session.selectedAnswers }
+            }
+    }
+    // 1.2.117: التفعيل بالأكثر ظهوراً لا بأول عنصر ظاهر، وبلا
+    // تأخير التمرير: الطالب يحلّ السؤال الظاهر كاملاً تحت طرف
+    // سؤال مجاب، وكان المؤقت يبقى واقفاً فيُسجَّل صفراً. الحساب
+    // النقي في QuizTimingMath.pickActiveQuestion (مختبر وحدوياً).
+    LaunchedEffect(listState, displayOrder) {
+        androidx.compose.runtime.snapshotFlow {
+            val info = listState.layoutInfo
+            val spans = info.visibleItemsInfo.mapNotNull { item ->
+                displayOrder.getOrNull(item.index)?.let { original ->
+                    sy.medpro.watani.data.VisibleQuestionSpan(
+                        questionIndex = original,
+                        offsetPx = item.offset - info.viewportStartOffset,
+                        sizePx = item.size
                     )
                 }
             }
+            sy.medpro.watani.data.QuizTimingMath.pickActiveQuestion(
+                visible = spans,
+                viewportHeightPx = info.viewportEndOffset -
+                    info.viewportStartOffset,
+                answered = session.selectedAnswers.keys,
+                currentActive = session.activeQuestionIndex,
+                lastAnswered = session.lastAnsweredIndex
+            )
+        }.collect { picked ->
+            if (session.progressRestored) {
+                activateQuizQuestion(session, picked)
+            }
+        }
     }
 }
 
@@ -407,7 +439,8 @@ internal fun QuizPersistEffect(session: QuizSessionState) {
         val nothingToSave = session.selectedAnswers.isEmpty() &&
             session.ruledOutMap.isEmpty() &&
             session.lastVisibleQuestionKey == null &&
-            session.questionTimes.isEmpty()
+            session.questionTimes.isEmpty() &&
+            session.questionPartialTimes.isEmpty()
         if (nothingToSave) return@LaunchedEffect
         val answersSnapshot = session.selectedAnswers
         val ruledOutSnapshot = session.ruledOutMap

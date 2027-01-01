@@ -333,6 +333,7 @@ internal fun QuizResetDialog(session: QuizSessionState) {
                     )
                     session.sessionTimerSeconds = 0
                     session.activeQuestionIndex = null
+                    session.lastAnsweredIndex = null
                     activateQuizQuestion(session, 0)
                     session.questionOrder = null
                     session.revealedSolutions = emptySet()

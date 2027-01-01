@@ -133,6 +133,15 @@ fun remainingSecondsUntil(deadlineMs: Long, nowMs: Long): Int {
     return ((leftMs + MILLIS_PER_SECOND - 1L) / MILLIS_PER_SECOND).toInt()
 }
 
+/** بطاقة سؤال ظاهرة: موضعها وحجمها بالبكسل داخل نافذة العرض. */
+data class VisibleQuestionSpan(
+    val questionIndex: Int,
+    val offsetPx: Int,
+    val sizePx: Int
+) {
+    val centerPx: Int get() = offsetPx + sizePx / 2
+}
+
 /**
  * حسابات مؤقت الجلسة (1.2.114، شكوى المالك بصورة: الوقت 16ث
  * والسرعة 11ث والمنجز 2/14): «وقت الجلسة» عدّاد تصاعدي ثابت
@@ -154,6 +163,83 @@ object QuizTimingMath {
         val times = answeredTimes.filter { it >= 0 }
         if (times.isEmpty()) return null
         return (times.sum() + times.size / 2) / times.size
+    }
+
+    /**
+     * 1.2.117 (شكوى المالك: زمن كل سؤال لا يعمل والمتوسط خطأ):
+     * السؤال الفعّال هو غير المجاب الأكثر ظهوراً على الشاشة،
+     * لا أول عنصر ظاهر في القائمة. كان التفعيل بأول عنصر فقط:
+     * الطالب يمرّر حتى يظهر سؤاله كاملاً تحت سؤال مجاب ما زال
+     * طرفه ظاهراً أعلى القائمة، فيبقى «الفعّال» فارغاً ويُسجَّل
+     * زمن إجابته صفراً، فينهار المتوسط. هنا: أكبر مساحة ظاهرة
+     * فعلياً من البطاقة داخل نافذة العرض، وعند التساوي الأقرب
+     * لمركز الشاشة. كل الظاهر مجاب = لا فعّال (قراءة شرح).
+     * [currentActive] يُبقى ما دام ظاهراً ولم يتفوق عليه غيره
+     * بأكثر من ربع الشاشة، فلا يتنقّل المؤقت مع كل اهتزاز تمرير
+     * ولا تضيع كسور الثانية عند كل تبديل.
+     */
+    fun pickActiveQuestion(
+        visible: List<VisibleQuestionSpan>,
+        viewportHeightPx: Int,
+        answered: Set<Int>,
+        currentActive: Int?,
+        lastAnswered: Int? = null
+    ): Int? {
+        if (viewportHeightPx <= 0) return currentActive
+        val scored = visible
+            .filter { it.questionIndex !in answered }
+            .map { span ->
+                val top = maxOf(span.offsetPx, 0)
+                val bottom = minOf(span.offsetPx + span.sizePx, viewportHeightPx)
+                span to (bottom - top).coerceAtLeast(0)
+            }
+            .filter { it.second > 0 }
+        if (scored.isEmpty()) return null
+        // ما دام شرح آخر مجاب هو الأكثر ظهوراً فالطالب يقرأه:
+        // لا فعّال، فلا يُنسب زمن الشرح للسؤال التالي. عند
+        // التمرير حتى يتفوق التالي ظهوراً يبدأ مؤقته.
+        val lastAnsweredVisible = visible
+            .firstOrNull { it.questionIndex == lastAnswered }
+            ?.let { span ->
+                (minOf(span.offsetPx + span.sizePx, viewportHeightPx) -
+                    maxOf(span.offsetPx, 0)).coerceAtLeast(0)
+            } ?: 0
+        if (lastAnsweredVisible > scored.maxOf { it.second }) return null
+        val best = scored.maxWithOrNull(
+            compareBy<Pair<VisibleQuestionSpan, Int>> { it.second }
+                .thenBy { -kotlin.math.abs(it.first.centerPx - viewportHeightPx / 2) }
+                .thenBy { -it.first.offsetPx }
+        ) ?: return null
+        val current = scored.firstOrNull { it.first.questionIndex == currentActive }
+        if (current != null &&
+            best.second - current.second <= viewportHeightPx / HYSTERESIS_DIVISOR
+        ) {
+            return currentActive
+        }
+        return best.first.questionIndex
+    }
+
+    private const val HYSTERESIS_DIVISOR = 4
+
+    /**
+     * زمن إجابة سؤال لحظة لمسه: جاريه إن كان الفعّال، وإلا
+     * جزئيه المحفوظ. إن لمس الطالب سؤالاً ظاهراً غير الفعّال
+     * بلا جزئي والمؤقت يجري على غيره، فالزمن الجاري كان زمن
+     * حلّه هو فعلياً (الطالب يحلّ ما يلمسه) فيُنسب إليه بدل
+     * تسجيل صفر كاذب كان يفسد زمن السؤال والمتوسط معاً.
+     */
+    fun answerSeconds(
+        index: Int,
+        activeIndex: Int?,
+        activeRunningSeconds: Int,
+        partialSeconds: Int
+    ): Int = when {
+        index == activeIndex -> activeRunningSeconds.coerceAtLeast(0)
+        partialSeconds > 0 -> partialSeconds
+        // النسب فقط والمؤقت يجري على سؤال آخر؛ لا فعّال يعني
+        // الساعة واقفة على زمن سابق لا يُعاد حسابه.
+        activeIndex != null -> activeRunningSeconds.coerceAtLeast(0)
+        else -> 0
     }
 
     /** وقت الجلسة كما يُعرض: دقائق:ثوانٍ، وساعات عند بلوغها. */
