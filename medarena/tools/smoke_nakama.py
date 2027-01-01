@@ -79,12 +79,12 @@ def profile_test():
     priv={"name":"Test Name","nickname":"ArenaHero","age":23,"year":4,"country":"Syria","lang":"ar","char":1,"points":750,"games":3,"achievements":["first_game"]}
     pub={"nickname":"ArenaHero","char":1,"level":2}
     http_json("/v2/rpc/profile_set", token=tok, body=json.dumps({"private":priv,"public":pub}))
-    got=json.loads(http_json("/v2/rpc/profile_get", token=tok, body={}).get("payload","{}"))
+    got=json.loads(http_json("/v2/rpc/profile_get", token=tok, body="{}").get("payload","{}"))
     assert got.get("age")==23 and got.get("nickname")=="ArenaHero" and got.get("points")==750, got
     # Edit + re-sync
     priv["nickname"]="ArenaHero2"; pub["nickname"]="ArenaHero2"
     http_json("/v2/rpc/profile_set", token=tok, body=json.dumps({"private":priv,"public":pub}))
-    got2=json.loads(http_json("/v2/rpc/profile_get", token=tok, body={}).get("payload","{}"))
+    got2=json.loads(http_json("/v2/rpc/profile_get", token=tok, body="{}").get("payload","{}"))
     assert got2.get("nickname")=="ArenaHero2", got2
     # Privacy: another player can read public, never private (age/name/country)
     other=auth("arena_spy")
@@ -94,12 +94,13 @@ def profile_test():
         req=u.Request(f"http://{HOST}{path}", headers={"Authorization":"Bearer "+token})
         with u.urlopen(req, timeout=15) as r: return json.loads(r.read())
     uid=get("/v2/account", tok)["user"]["id"]
-    pub_read=get(f"/v2/storage/profile/public?user_id={uid}", other)
+    pub_read=get(f"/v2/storage/profile?user_id={uid}", other)
     objs=pub_read.get("objects",[])
-    assert objs and objs[0]["value"].get("nickname")=="ArenaHero2" and "age" not in objs[0]["value"], pub_read
+    vals=[json.loads(o["value"]) if isinstance(o.get("value"),str) else o.get("value",{}) for o in objs]
+    assert any(v.get("nickname")=="ArenaHero2" and "age" not in v for v in vals), pub_read
     try:
-        priv_read=get(f"/v2/storage/profile/private?user_id={uid}", other)
-        leaked=[o for o in priv_read.get("objects",[]) if o.get("value",{}).get("age")]
+        priv_read=get(f"/v2/storage/profile?user_id={uid}", other)
+        leaked=[o for o in priv_read.get("objects",[]) if (json.loads(o["value"]) if isinstance(o.get("value"),str) else o.get("value",{})).get("age")]
         assert not leaked, priv_read
     except Exception:
         pass  # denied is also correct privacy
