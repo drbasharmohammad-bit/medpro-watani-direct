@@ -310,52 +310,6 @@ private fun QuizProgressHairline(session: QuizSessionState, totalQuestions: Int)
 
 private const val ACCURACY_GOOD_PERCENT = 60
 
-/**
- * UWorld question-language bar: one labelled row in the fixed
- * chrome under the stats strip. The student picks the language
- * before reading the first question; the row never overlays the
- * timer, the stats, or any question, in either orientation.
- */
-@Composable
-internal fun UworldLanguageBar(langAr: Boolean, onToggleLang: (Boolean) -> Unit) {
-    val landscape = LocalConfiguration.current.orientation ==
-        Configuration.ORIENTATION_LANDSCAPE
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        horizontal = 16.dp,
-                        vertical = if (landscape) 4.dp else 8.dp
-                    ),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Language,
-                        contentDescription = null,
-                        tint = brandInk(),
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = sy.medpro.watani.data.tr("لغة السؤال"),
-                        fontFamily = sy.medpro.watani.ui.theme.ThmanyahFontFamily,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = brandInk(),
-                        maxLines = 1
-                    )
-                }
-                UworldLangToggle(langAr = langAr, onToggleLang = onToggleLang)
-            }
-            HorizontalDivider(thickness = 0.5.dp)
-        }
-    }
-}
-
 @Composable
 internal fun QuizResetDialog(session: QuizSessionState) {
     val context = session.core.context
@@ -441,6 +395,8 @@ internal fun QuizEmptyState(onRetrySection: (() -> Unit)?) {
     }
 }
 
+// The args ARE the screen contract (content + UWorld language).
+@Suppress("LongParameterList")
 internal class QuizScreenArgs(
     val title: String,
     val questions: List<QuestionDto>,
