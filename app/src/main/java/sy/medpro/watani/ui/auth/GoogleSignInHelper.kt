@@ -26,6 +26,8 @@ import kotlin.coroutines.resume
 // Catch convention: T14 documented keep — last-line catch logs and returns Result.failure with a user-visible Arabic
 // message; narrower credential types are handled separately in the same flow.
 @Suppress("TooGenericExceptionCaught")
+private const val FIREBASE_SIGN_IN_TIMEOUT_MS = 60_000L
+
 object GoogleSignInHelper {
 
     private const val SERVER_CLIENT_ID =

@@ -33,6 +33,8 @@ class TerminalSectionFetchException(message: String) : Exception(message)
  * schedule is a fixed table, not a random jitter, so behaviour on
  * a weak connection is predictable and testable.
  */
+private val DEFINITIVE_HTTP_REFUSALS = setOf(400, 404, 410)
+
 object SectionDownloadRetryPolicy {
 
     /** Automatic retries AFTER the first attempt (4 attempts in

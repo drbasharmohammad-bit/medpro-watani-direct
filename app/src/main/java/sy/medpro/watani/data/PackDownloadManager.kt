@@ -56,6 +56,8 @@ data class PackDownloadState(
  * download flow — manifest, then the verified atomic
  * [WataniRepository.downloadSection] — unchanged.
  */
+private val DEFINITIVE_HTTP_REFUSALS = setOf(400, 404, 410)
+
 object PackDownloadManager {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
