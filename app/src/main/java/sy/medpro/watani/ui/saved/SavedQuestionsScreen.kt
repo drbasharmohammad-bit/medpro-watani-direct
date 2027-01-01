@@ -127,7 +127,7 @@ fun SavedQuestionsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun SavedQuestionRow(
+internal fun SavedQuestionRow(
     entry: SavedQuestion,
     hasNote: Boolean,
     onOpen: () -> Unit,
@@ -238,7 +238,7 @@ private fun SavedQuestionsEmpty(onBack: () -> Unit) {
  * after answering), with the feedback buttons so the student
  * can edit the written note or unsave from here too. */
 @Composable
-private fun SavedQuestionReview(entry: SavedQuestion, onBack: () -> Unit) {
+internal fun SavedQuestionReview(entry: SavedQuestion, onBack: () -> Unit) {
     val dto = remember(entry.key) { entry.toDto() }
     val options = remember(entry.key) { safeOptionTexts(dto.options ?: emptyList()) }
     val correctIndices = remember(entry.key) { getCorrectIndices(dto, options) }
