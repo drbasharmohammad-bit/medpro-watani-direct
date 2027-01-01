@@ -60,8 +60,6 @@ async def main():
     assert len(results) == 2 and all(v >= 5 for v in results.values()), results
     print("NAKAMA_TWO_PLAYER_OK", results)
 
-if __name__ == "__main__":
-    asyncio.run(main())
 
 
 def http_json(path, token=None, body=None, basic=False):
@@ -105,3 +103,6 @@ def profile_test():
     except Exception:
         pass  # denied is also correct privacy
     print("PROFILE_ACCOUNT_PRIVACY_OK")
+
+if __name__ == "__main__":
+    asyncio.run(main())
