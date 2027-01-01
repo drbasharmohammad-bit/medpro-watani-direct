@@ -121,7 +121,12 @@ internal fun QuestionCardHeader(
                     // full question payload, so «المفضلة» opens
                     // the question instead of listing a raw id.
                     syncFavoritePayload(
-                        context, question, feedback, subjectLabel, qId, !isFav
+                        context,
+                        buildFavoriteQuestion(
+                            question, feedback, subjectLabel, qId
+                        ),
+                        qId,
+                        !isFav
                     )
                 }
                 // 1.2.76: the bookmark toggle sits next to the
