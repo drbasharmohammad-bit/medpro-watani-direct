@@ -117,6 +117,12 @@ internal fun QuestionCardHeader(
                     val next = if (isFav) favList - qId else favList + qId
                     favPrefs.edit().putStringSet("fav_list", next).apply()
                     favList = next
+                    // 1.2.119: the heart also stores/removes the
+                    // full question payload, so «المفضلة» opens
+                    // the question instead of listing a raw id.
+                    syncFavoritePayload(
+                        context, question, feedback, subjectLabel, qId, !isFav
+                    )
                 }
                 // 1.2.76: the bookmark toggle sits next to the
                 // heart — the two one-tap saves stay visible.
