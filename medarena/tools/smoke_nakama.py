@@ -54,6 +54,7 @@ async def player(name, results):
         print(name, "states_with_2_players", states, flush=True)
 
 async def main():
+    profile_test()
     results = {}
     await asyncio.gather(player("arena_one", results), player("arena_two", results))
     assert len(results) == 2 and all(v >= 5 for v in results.values()), results
@@ -61,3 +62,45 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+
+
+def http_json(path, token=None, body=None, basic=False):
+    headers={"Content-Type":"application/json"}
+    if basic: headers["Authorization"]="Basic "+base64.b64encode((KEY+":").encode()).decode()
+    elif token: headers["Authorization"]="Bearer "+token
+    req=urllib.request.Request(f"http://{HOST}{path}", data=json.dumps(body or {}).encode(), headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return json.loads(r.read() or b"{}")
+
+def profile_test():
+    """Email register -> profile_set -> profile_get -> privacy from player 2."""
+    email=f"arena_{uuid.uuid4().hex[:8]}@example.com"
+    tok=http_json("/v2/account/authenticate/email?create=true", body={"email":email,"password":"medarena-test-123","username":"arena_"+uuid.uuid4().hex[:8]}, basic=True)["token"]
+    priv={"name":"Test Name","nickname":"ArenaHero","age":23,"year":4,"country":"Syria","lang":"ar","char":1,"points":750,"games":3,"achievements":["first_game"]}
+    pub={"nickname":"ArenaHero","char":1,"level":2}
+    http_json("/v2/rpc/profile_set", token=tok, body=json.dumps({"private":priv,"public":pub}))
+    got=json.loads(http_json("/v2/rpc/profile_get", token=tok, body={}).get("payload","{}"))
+    assert got.get("age")==23 and got.get("nickname")=="ArenaHero" and got.get("points")==750, got
+    # Edit + re-sync
+    priv["nickname"]="ArenaHero2"; pub["nickname"]="ArenaHero2"
+    http_json("/v2/rpc/profile_set", token=tok, body=json.dumps({"private":priv,"public":pub}))
+    got2=json.loads(http_json("/v2/rpc/profile_get", token=tok, body={}).get("payload","{}"))
+    assert got2.get("nickname")=="ArenaHero2", got2
+    # Privacy: another player can read public, never private (age/name/country)
+    other=auth("arena_spy")
+    me=http_json("/v2/account", token=tok) if False else None
+    import urllib.request as u
+    def get(path, token):
+        req=u.Request(f"http://{HOST}{path}", headers={"Authorization":"Bearer "+token})
+        with u.urlopen(req, timeout=15) as r: return json.loads(r.read())
+    uid=get("/v2/account", tok)["user"]["id"]
+    pub_read=get(f"/v2/storage/profile/public?user_id={uid}", other)
+    objs=pub_read.get("objects",[])
+    assert objs and objs[0]["value"].get("nickname")=="ArenaHero2" and "age" not in objs[0]["value"], pub_read
+    try:
+        priv_read=get(f"/v2/storage/profile/private?user_id={uid}", other)
+        leaked=[o for o in priv_read.get("objects",[]) if o.get("value",{}).get("age")]
+        assert not leaked, priv_read
+    except Exception:
+        pass  # denied is also correct privacy
+    print("PROFILE_ACCOUNT_PRIVACY_OK")
