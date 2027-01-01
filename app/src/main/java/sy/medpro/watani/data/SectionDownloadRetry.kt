@@ -33,7 +33,9 @@ class TerminalSectionFetchException(message: String) : Exception(message)
  * schedule is a fixed table, not a random jitter, so behaviour on
  * a weak connection is predictable and testable.
  */
-private val DEFINITIVE_HTTP_REFUSALS = setOf(400, 404, 410)
+private const val HTTP_BAD_REQUEST = 400
+private const val HTTP_NOT_FOUND = 404
+private const val HTTP_GONE = 410
 
 object SectionDownloadRetryPolicy {
 
@@ -80,7 +82,7 @@ object SectionDownloadRetryPolicy {
         // backoff is what turned the medboss Pages-404 into a
         // minute-long «جارٍ تجهيز القسم…» hang. Surface it at
         // once; the manual retry button stays.
-        is HttpDownloadException -> error.code !in setOf(400, 404, 410)
+        is HttpDownloadException -> error.code !in setOf(HTTP_BAD_REQUEST, HTTP_NOT_FOUND, HTTP_GONE)
         else -> true
     }
 }
