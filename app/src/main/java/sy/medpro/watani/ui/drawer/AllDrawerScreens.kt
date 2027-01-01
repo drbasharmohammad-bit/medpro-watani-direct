@@ -281,57 +281,13 @@ fun FavoritesScreen(onBack: () -> Unit) {
     }
 
     // 1.2.119 legacy heal: favorites saved before payloads existed
-    // hold only the heart key. Resolve each against the offline
-    // question index (downloaded sections) and store its payload,
-    // so old favorites open too. Failure leaves the row readable
-    // with a delete action — never a raw id, never a hang.
+    // hold only the heart key; resolve them against the offline
+    // index so old favorites open too (see healLegacyFavorites).
     LaunchedEffect(favUid) {
         val payloadKeys = payloadStore.list().map { it.key }.toSet()
         val legacy = favs.filter { it !in payloadKeys }
-        if (legacy.isEmpty()) return@LaunchedEffect
-        try {
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val repo = WataniRepository(context)
-                val index = sy.medpro.watani.data.QuestionSearchIndex(context)
-                try {
-                    sy.medpro.watani.data.ensureQuestionSearchIndex(repo, index)
-                    legacy.forEach { key ->
-                        val doc = index.findByQidOrText(key)
-                        if (doc != null) {
-                            payloadStore.save(
-                                sy.medpro.watani.data.SavedQuestion(
-                                    key = key,
-                                    questionId = doc.qid,
-                                    sourcePath = doc.sectionPath,
-                                    subject = doc.subject,
-                                    title = doc.topic.ifBlank { doc.subject },
-                                    stem = doc.text,
-                                    options = doc.options,
-                                    correctIndices = if (doc.correctIndex >= 0) {
-                                        listOf(doc.correctIndex)
-                                    } else {
-                                        emptyList()
-                                    },
-                                    explanation = doc.explanation,
-                                    whyCorrect = null,
-                                    whyWrong = null,
-                                    summary = null,
-                                    zubda = null,
-                                    ltr = false,
-                                    savedAt = System.currentTimeMillis()
-                                )
-                            )
-                        }
-                    }
-                } finally {
-                    index.close()
-                }
-            }
+        if (legacy.isNotEmpty() && healLegacyFavorites(context, payloadStore, legacy)) {
             refresh()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Index unavailable: legacy rows stay as they are.
         }
     }
 
@@ -348,11 +304,25 @@ fun FavoritesScreen(onBack: () -> Unit) {
                 refresh()
             }
         )
-        return
+    } else {
+        FavoritesList(
+            payloads = payloads,
+            legacy = favs.filter { key -> payloads.none { it.key == key } },
+            onBack = onBack,
+            onOpen = { reviewing = it },
+            onRemove = removeFavorite
+        )
     }
+}
 
-    val payloadKeys = payloads.map { it.key }.toSet()
-    val legacy = favs.filter { it !in payloadKeys }
+@Composable
+private fun FavoritesList(
+    payloads: List<sy.medpro.watani.data.SavedQuestion>,
+    legacy: List<String>,
+    onBack: () -> Unit,
+    onOpen: (sy.medpro.watani.data.SavedQuestion) -> Unit,
+    onRemove: (String) -> Unit
+) {
     DrawerScreenScaffold(title = sy.medpro.watani.data.tr("المفضلة"), onBack = onBack) { padding ->
         if (payloads.isEmpty() && legacy.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
@@ -364,18 +334,78 @@ fun FavoritesScreen(onBack: () -> Unit) {
                     sy.medpro.watani.ui.saved.SavedQuestionRow(
                         entry = item,
                         hasNote = false,
-                        onOpen = { reviewing = item },
-                        onDelete = { removeFavorite(item.key) }
+                        onOpen = { onOpen(item) },
+                        onDelete = { onRemove(item.key) }
                     )
                 }
                 items(legacy) { item ->
                     FavoriteRow(item = legacyFavoriteLabel(item)) {
-                        removeFavorite(item)
+                        onRemove(item)
                     }
                 }
             }
         }
     }
+}
+
+/** Resolves legacy heart keys against the offline question
+ * index (downloaded sections) and stores each payload. Returns
+ * true when the store may have changed. Failure is silent: the
+ * legacy row stays readable with a delete action. */
+@Suppress("TooGenericExceptionCaught")
+private suspend fun healLegacyFavorites(
+    context: Context,
+    payloadStore: sy.medpro.watani.data.SavedQuestionsStore,
+    legacy: List<String>
+): Boolean {
+    return try {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val repo = WataniRepository(context)
+            val index = sy.medpro.watani.data.QuestionSearchIndex(context)
+            try {
+                sy.medpro.watani.data.ensureQuestionSearchIndex(repo, index)
+                legacy.forEach { key ->
+                    index.findByQidOrText(key)?.let { doc ->
+                        payloadStore.save(legacyPayload(key, doc))
+                    }
+                }
+            } finally {
+                index.close()
+            }
+        }
+        true
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    }
+}
+
+private fun legacyPayload(
+    key: String,
+    doc: sy.medpro.watani.data.SearchDoc
+): sy.medpro.watani.data.SavedQuestion {
+    return sy.medpro.watani.data.SavedQuestion(
+        key = key,
+        questionId = doc.qid,
+        sourcePath = doc.sectionPath,
+        subject = doc.subject,
+        title = doc.topic.ifBlank { doc.subject },
+        stem = doc.text,
+        options = doc.options,
+        correctIndices = if (doc.correctIndex >= 0) {
+            listOf(doc.correctIndex)
+        } else {
+            emptyList()
+        },
+        explanation = doc.explanation,
+        whyCorrect = null,
+        whyWrong = null,
+        summary = null,
+        zubda = null,
+        ltr = false,
+        savedAt = System.currentTimeMillis()
+    )
 }
 
 /** A legacy favorite with no resolvable payload: show its stem
