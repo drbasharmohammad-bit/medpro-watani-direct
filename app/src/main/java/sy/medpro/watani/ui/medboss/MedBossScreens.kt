@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +61,9 @@ import sy.medpro.watani.ui.library.libMuted
 import sy.medpro.watani.ui.theme.NotoKufiFontFamily
 import sy.medpro.watani.ui.theme.screenBackdrop
 import sy.medpro.watani.ui.viewmodel.MainViewModel
-import sy.medpro.watani.ui.viewmodel.downloadMedBossBookOffline
+import sy.medpro.watani.ui.viewmodel.MedBossDownloadProgress
+import sy.medpro.watani.ui.viewmodel.MedBossDownloadState
+import sy.medpro.watani.ui.viewmodel.startMedBossBookDownload
 import sy.medpro.watani.ui.viewmodel.loadMedBossBook
 import sy.medpro.watani.ui.viewmodel.loadMedBossIndex
 import sy.medpro.watani.ui.viewmodel.openMedBossQuiz
@@ -151,8 +154,9 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     }
     var tab by rememberSaveable { mutableStateOf(prefs.getInt("tab", 0)) }
     val scope = rememberCoroutineScope()
-    var offlineProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
-    var offlineMessage by remember { mutableStateOf<String?>(null) }
+    // 1.2.120: حالة التحميل تعيش في الـViewModel — التنقل
+    // بعيداً والعودة يعرض التحميل نفسه جارياً لا يقتله.
+    val downloadStates by MedBossDownloadState.states.collectAsState()
     var loadPercent by remember { mutableStateOf<Int?>(null) }
     // 1.2.116: فشل الكتاب حالة ظاهرة مع إعادة محاولة —
     // كان book==null دوّاراً أبدياً بلا رسالة ولا مخرج.
@@ -182,7 +186,6 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     LaunchedEffect(bookEntry?.file, bookRetry) {
         book = null
         bookFailed = false
-        offlineMessage = null
         val file = bookEntry?.file
         if (file != null) {
             book = viewModel.loadMedBossBook(file)
@@ -294,26 +297,11 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                     entry = bookEntry,
                     book = book,
                     bookFailed = bookFailed,
-                    offlineProgress = offlineProgress,
-                    offlineMessage = offlineMessage,
+                    downloadProgress = bookEntry.file?.let { downloadStates[it] },
                     onRetryBook = { bookRetry += 1 },
                     onDownloadOffline = {
                         val file = bookEntry.file ?: return@MedBossBookContent
-                        if (offlineProgress == null) scope.launch {
-                            offlineMessage = null
-                            val failed = viewModel.downloadMedBossBookOffline(file) { done, total ->
-                                offlineProgress = done to total
-                            }
-                            offlineProgress = null
-                            offlineMessage = when {
-                                failed == 0 ->
-                                    "اكتمل تحميل المادة — تفتح الآن بلا إنترنت."
-                                failed > 0 ->
-                                    "نقص $failed ملفاً — تأكد من الاتصال وأعد التحميل."
-                                else ->
-                                    "تعذّر تحميل المادة — تأكد من الاتصال وحاول مجدداً."
-                            }
-                        }
+                        viewModel.startMedBossBookDownload(file)
                     },
                     onTopic = {
                         topicTitle = it.title; tab = 0; quizFailed = false
@@ -401,8 +389,7 @@ private fun MedBossBookContent(
     entry: MedBossBookEntry,
     book: MedBossBook?,
     bookFailed: Boolean,
-    offlineProgress: Pair<Int, Int>?,
-    offlineMessage: String?,
+    downloadProgress: MedBossDownloadProgress?,
     onRetryBook: () -> Unit,
     onDownloadOffline: () -> Unit,
     onTopic: (MedBossTopic) -> Unit
@@ -417,14 +404,32 @@ private fun MedBossBookContent(
             )
             Spacer(modifier = Modifier.height(10.dp))
             if (!entry.placeholder && entry.file != null) {
-            Button(onClick = onDownloadOffline, modifier = Modifier.fillMaxWidth()) {
+            val downloading = downloadProgress != null && !downloadProgress.finished
+            Button(
+                onClick = onDownloadOffline,
+                enabled = !downloading,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Icon(Icons.Default.Download, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(sy.medpro.watani.data.tr(when {
-                        offlineProgress != null ->
-                            "جارٍ التحميل للأوفلاين ${offlineProgress.first}/${offlineProgress.second}"
+                        downloading -> {
+                            val doneMb = downloadProgress.doneBytes / 1_000_000L
+                            val totalMb = downloadProgress.totalBytes / 1_000_000L
+                            "جارٍ التحميل $doneMb/$totalMb ميغا • " +
+                                "${downloadProgress.doneFiles}/${downloadProgress.totalFiles} ملفاً"
+                        }
+                        downloadProgress?.finished == true &&
+                            downloadProgress.failedFiles == 0 ->
+                            "المادة محمّلة — تفتح بلا إنترنت"
                         else -> "تحميل المادة للأوفلاين"
                     }))
+            }
+            val offlineMessage = when {
+                downloadProgress?.finished == true &&
+                    downloadProgress.failedFiles > 0 ->
+                    "نقص ${downloadProgress.failedFiles} ملفاً — تأكد من الاتصال وأعد التحميل."
+                else -> null
             }
             offlineMessage?.let { msg ->
                 Spacer(modifier = Modifier.height(6.dp))
