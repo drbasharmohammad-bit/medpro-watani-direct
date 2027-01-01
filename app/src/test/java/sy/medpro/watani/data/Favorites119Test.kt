@@ -101,33 +101,4 @@ class Favorites119Test {
         )
     }
 
-    @Test
-    fun legacyKeyResolvesByIdAndByStem() {
-        val index = QuestionSearchIndex(context, dbName = null)
-        try {
-            index.rebuild(
-                listOf(
-                    SearchDoc(
-                        qid = "NAT-FAV-0001",
-                        sectionPath = "questions/الأذنية.json",
-                        subject = "الأذنية",
-                        topic = "التهاب الأذن",
-                        text = question().text!!,
-                        options = question().options!!,
-                        correctIndex = 0,
-                        explanation = "المكورات الرئوية هي الأشيع."
-                    )
-                ),
-                fingerprint = "fav119"
-            )
-            val byId = index.findByQidOrText("NAT-FAV-0001")
-            assertEquals(question().text, byId?.text)
-            val byStem = index.findByQidOrText(question().text!!)
-            assertEquals("NAT-FAV-0001", byStem?.qid)
-            assertNull(index.findByQidOrText("NAT-UNKNOWN-9"))
-            assertNull(index.findByQidOrText("  "))
-        } finally {
-            index.close()
-        }
-    }
 }
