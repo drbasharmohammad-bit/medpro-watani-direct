@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.test.core.app.ApplicationProvider
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -30,14 +31,7 @@ import sy.medpro.watani.data.QuestionDto
 import sy.medpro.watani.data.UworldEnrichDto
 import sy.medpro.watani.data.UworldEnglishDto
 import sy.medpro.watani.ui.quiz.QUESTION_FIGURE_DESCRIPTION
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import sy.medpro.watani.ui.quiz.QuizScreen
-import sy.medpro.watani.ui.quiz.UworldLangToggle
 import sy.medpro.watani.ui.quiz.withUworldEnglish
 import sy.medpro.watani.ui.theme.WataniTheme
 
@@ -91,34 +85,27 @@ class UworldBilingualToggleIntegrationTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
-                // Exactly what MainActivity composes for a UWorld
-                // quiz with a loaded English sidecar: the quiz with
-                // the language chips floating over it.
-                Box(modifier = Modifier.fillMaxSize()) {
-                    QuizScreen(
-                        title = "القلبية",
-                        questions = questions,
-                        onBack = {},
-                        sourcePath = "uworld/القلبية.json",
-                        subjectName = "القلبية",
-                        ltr = !langAr,
-                        enrichment = mapOf(arabic.id!! to record)
-                    )
-                    UworldLangToggle(
-                        langAr = langAr,
-                        onToggleLang = { ar ->
-                            langAr = ar
-                            questions = if (ar) {
-                                listOf(arabic)
-                            } else {
-                                listOf(arabic.withUworldEnglish(english))
-                            }
-                        },
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 64.dp, end = 16.dp)
-                    )
-                }
+                // Exactly what DetailHost composes for a UWorld quiz
+                // with a loaded English sidecar: the language bar is
+                // fixed chrome inside QuizScreen, under the stats.
+                QuizScreen(
+                    title = "القلبية",
+                    questions = questions,
+                    onBack = {},
+                    sourcePath = "uworld/القلبية.json",
+                    subjectName = "القلبية",
+                    ltr = !langAr,
+                    enrichment = mapOf(arabic.id!! to record),
+                    uworldLangAr = langAr,
+                    onUworldLangChange = { ar ->
+                        langAr = ar
+                        questions = if (ar) {
+                            listOf(arabic)
+                        } else {
+                            listOf(arabic.withUworldEnglish(english))
+                        }
+                    }
+                )
             }
         }
 
@@ -129,6 +116,25 @@ class UworldBilingualToggleIntegrationTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("English").assertExists()
+        // Placement (owner, 2027-01-01): the labelled language bar
+        // sits BELOW the stats strip (its average cell) and ABOVE
+        // the first question — fixed chrome, never an overlay.
+        composeRule.onNodeWithText("لغة السؤال").assertExists()
+        val statsBottom = composeRule.onNodeWithText("متوسط السؤال")
+            .getBoundsInRoot().bottom
+        val barTop = composeRule.onNodeWithText("لغة السؤال")
+            .getBoundsInRoot().top
+        val questionTop = composeRule
+            .onNodeWithText(AR_STEM_OPENING, substring = true)
+            .getBoundsInRoot().top
+        org.junit.Assert.assertTrue(
+            "language bar below stats: bar=$barTop stats=$statsBottom",
+            barTop >= statsBottom
+        )
+        org.junit.Assert.assertTrue(
+            "language bar above question: bar=$barTop q=$questionTop",
+            barTop < questionTop
+        )
         IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {
             composeRule.onAllNodesWithContentDescription(
                 QUESTION_FIGURE_DESCRIPTION, useUnmergedTree = true
@@ -170,30 +176,23 @@ class UworldBilingualToggleIntegrationTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             WataniTheme(darkTheme = false) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    QuizScreen(
-                        title = "القلبية",
-                        questions = questions,
-                        onBack = {},
-                        sourcePath = "uworld/القلبية.json",
-                        subjectName = "القلبية",
-                        ltr = !langAr
-                    )
-                    UworldLangToggle(
-                        langAr = langAr,
-                        onToggleLang = { ar ->
-                            langAr = ar
-                            questions = if (ar) {
-                                listOf(arabic)
-                            } else {
-                                listOf(arabic.withUworldEnglish(partial))
-                            }
-                        },
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(top = 64.dp, end = 16.dp)
-                    )
-                }
+                QuizScreen(
+                    title = "القلبية",
+                    questions = questions,
+                    onBack = {},
+                    sourcePath = "uworld/القلبية.json",
+                    subjectName = "القلبية",
+                    ltr = !langAr,
+                    uworldLangAr = langAr,
+                    onUworldLangChange = { ar ->
+                        langAr = ar
+                        questions = if (ar) {
+                            listOf(arabic)
+                        } else {
+                            listOf(arabic.withUworldEnglish(partial))
+                        }
+                    }
+                )
             }
         }
         IntegrationTestSupport.pumpUntil(composeRule, WAIT_MS) {

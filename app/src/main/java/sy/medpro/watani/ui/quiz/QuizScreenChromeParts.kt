@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Shuffle
@@ -308,6 +310,52 @@ private fun QuizProgressHairline(session: QuizSessionState, totalQuestions: Int)
 
 private const val ACCURACY_GOOD_PERCENT = 60
 
+/**
+ * UWorld question-language bar: one labelled row in the fixed
+ * chrome under the stats strip. The student picks the language
+ * before reading the first question; the row never overlays the
+ * timer, the stats, or any question, in either orientation.
+ */
+@Composable
+internal fun UworldLanguageBar(langAr: Boolean, onToggleLang: (Boolean) -> Unit) {
+    val landscape = LocalConfiguration.current.orientation ==
+        Configuration.ORIENTATION_LANDSCAPE
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = 16.dp,
+                        vertical = if (landscape) 4.dp else 8.dp
+                    ),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Language,
+                        contentDescription = null,
+                        tint = brandInk(),
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = sy.medpro.watani.data.tr("لغة السؤال"),
+                        fontFamily = sy.medpro.watani.ui.theme.ThmanyahFontFamily,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = brandInk(),
+                        maxLines = 1
+                    )
+                }
+                UworldLangToggle(langAr = langAr, onToggleLang = onToggleLang)
+            }
+            HorizontalDivider(thickness = 0.5.dp)
+        }
+    }
+}
+
 @Composable
 internal fun QuizResetDialog(session: QuizSessionState) {
     val context = session.core.context
@@ -402,7 +450,10 @@ internal class QuizScreenArgs(
     // Solve-rate stats (DESIGN.md §3.3 B2): live gateway aggregates per
     // question id. Merged over the enrichment below (gateway stats win
     // when present); empty means no gateway row for any question.
-    val questionStats: Map<String, UworldStatsDto> = emptyMap()
+    val questionStats: Map<String, UworldStatsDto> = emptyMap(),
+    // UWorld language bar state (null = no English sidecar, no bar).
+    val uworldLangAr: Boolean? = null,
+    val onUworldLangChange: (Boolean) -> Unit = {}
 )
 
 internal class QuizScreenMeta(
@@ -462,6 +513,13 @@ internal fun QuizScreenScaffold(
                     // 1.2.100: the slim stats strip is fixed chrome;
                     // the question list owns every remaining pixel.
                     QuizStatsStrip(session, args.questions.size)
+                    // UWorld language lives in the fixed chrome,
+                    // directly under the stats strip and above the
+                    // first question — visible, labelled, and never
+                    // floating over the timer or the question.
+                    args.uworldLangAr?.let { langAr ->
+                        UworldLanguageBar(langAr, args.onUworldLangChange)
+                    }
                     // Tablet: the question list is capped at the
                     // reading width (880 dp) and centred. Phones are
                     // unaffected (the cap never binds).

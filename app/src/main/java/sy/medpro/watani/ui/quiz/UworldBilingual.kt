@@ -19,7 +19,7 @@ import sy.medpro.watani.data.UworldEnglishDto
 import sy.medpro.watani.ui.theme.GoldAccent
 import sy.medpro.watani.ui.theme.MaroonPrimary
 import sy.medpro.watani.ui.theme.brandInk
-import sy.medpro.watani.ui.theme.NotoSansArabicFontFamily
+import sy.medpro.watani.ui.theme.ThmanyahFontFamily
 
 /** Option labels for the English view (UWorld questions carry up
  * to ten options). */
@@ -102,12 +102,12 @@ internal fun UworldLangToggle(
                         if (selected) MaroonPrimary else brandInk().copy(alpha = TOGGLE_IDLE_ALPHA)
                     )
                     .clickable { onToggleLang(ar) }
-                    .padding(horizontal = 14.dp, vertical = 7.dp)
+                    .padding(horizontal = 16.dp, vertical = 9.dp)
             ) {
                 Text(sy.medpro.watani.data.tr(label),
-                    fontFamily = NotoSansArabicFontFamily,
+                    fontFamily = ThmanyahFontFamily,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                    fontSize = 12.5.sp,
+                    fontSize = 13.sp,
                     color = if (selected) GoldAccent else brandInk()
                 )
             }
