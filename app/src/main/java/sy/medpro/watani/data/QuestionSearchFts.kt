@@ -170,6 +170,36 @@ class QuestionSearchIndex(context: Context, dbName: String? = DB_NAME) {
         return hits
     }
 
+    /** Finds one indexed question by its id, or by its exact
+     * stem when it carried no id (1.2.119: heals legacy
+     * favorites that stored only the heart key). */
+    fun findByQidOrText(key: String): SearchDoc? {
+        if (key.isBlank()) return null
+        var found: SearchDoc? = null
+        connection.prepare(
+            "SELECT qid,section,subject_raw,topic_raw,raw_text," +
+                "options,correct,explanation FROM q_fts " +
+                "WHERE qid = ? OR raw_text = ? LIMIT 1"
+        ).use { stmt ->
+            stmt.bindText(1, key)
+            stmt.bindText(2, key)
+            if (stmt.step()) {
+                found = SearchDoc(
+                    qid = stmt.getText(0),
+                    sectionPath = stmt.getText(1),
+                    subject = stmt.getText(2),
+                    topic = stmt.getText(3),
+                    text = stmt.getText(4),
+                    options = stmt.getText(5).split("\u0001")
+                        .filter { it.isNotEmpty() },
+                    correctIndex = stmt.getLong(6).toInt(),
+                    explanation = stmt.getText(7)
+                )
+            }
+        }
+        return found
+    }
+
     companion object {
         const val DB_NAME = "question_search.db"
     }
