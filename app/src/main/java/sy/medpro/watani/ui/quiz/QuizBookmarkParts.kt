@@ -109,30 +109,31 @@ fun buildFavoriteQuestion(
     subjectLabel: String,
     favKey: String
 ): SavedQuestion? {
-    if (feedback != null) {
-        return buildSavedQuestion(question, feedback, feedback.ltr)
-            ?.copy(key = favKey)
-    }
     val stem = safeText(question.text).trim()
-    if (favKey.isBlank() || stem.isBlank()) return null
     val options = safeOptionTexts(question.options ?: emptyList())
-    return SavedQuestion(
-        key = favKey,
-        questionId = question.id?.trim().orEmpty(),
-        sourcePath = "",
-        subject = subjectLabel,
-        title = subjectLabel,
-        stem = stem,
-        options = options,
-        correctIndices = getCorrectIndices(question, options),
-        explanation = safeText(question.explanation).trim(),
-        whyCorrect = question.whyCorrect?.trim()?.ifBlank { null },
-        whyWrong = question.whyWrong?.mapValues { (_, v) -> safeText(v) },
-        summary = question.summary?.trim()?.ifBlank { null },
-        zubda = question.zubda?.trim()?.ifBlank { null },
-        ltr = false,
-        savedAt = System.currentTimeMillis()
-    )
+    return when {
+        feedback != null ->
+            buildSavedQuestion(question, feedback, feedback.ltr)
+                ?.copy(key = favKey)
+        favKey.isBlank() || stem.isBlank() -> null
+        else -> SavedQuestion(
+            key = favKey,
+            questionId = question.id?.trim().orEmpty(),
+            sourcePath = "",
+            subject = subjectLabel,
+            title = subjectLabel,
+            stem = stem,
+            options = options,
+            correctIndices = getCorrectIndices(question, options),
+            explanation = safeText(question.explanation).trim(),
+            whyCorrect = question.whyCorrect?.trim()?.ifBlank { null },
+            whyWrong = question.whyWrong?.mapValues { (_, v) -> safeText(v) },
+            summary = question.summary?.trim()?.ifBlank { null },
+            zubda = question.zubda?.trim()?.ifBlank { null },
+            ltr = false,
+            savedAt = System.currentTimeMillis()
+        )
+    }
 }
 
 /** Keeps the favorites payload in step with the heart: adding a
@@ -141,16 +142,13 @@ fun buildFavoriteQuestion(
  * record; this is the local half that makes the list open. */
 internal fun syncFavoritePayload(
     context: Context,
-    question: QuestionDto,
-    feedback: QuestionFeedbackContext?,
-    subjectLabel: String,
+    entry: SavedQuestion?,
     favKey: String,
     isFavoriteAfterToggle: Boolean
 ) {
     val store = SavedQuestionsStore.favorites(context)
     if (isFavoriteAfterToggle) {
-        buildFavoriteQuestion(question, feedback, subjectLabel, favKey)
-            ?.let { store.save(it) }
+        entry?.let { store.save(it) }
     } else {
         store.delete(favKey)
     }
