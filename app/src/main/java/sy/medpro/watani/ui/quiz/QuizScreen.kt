@@ -67,7 +67,7 @@ import sy.medpro.watani.ui.theme.wataniGirlTheme
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-// 1.2.74: the 11 params ARE the screen (content + callbacks + the
+// 1.2.74: the 13 params ARE the screen (content + callbacks + the
 // optional enrichment / stats / retry); the screen is one entry
 // point and its params are its contract.
 @Suppress("LongParameterList")
@@ -96,7 +96,12 @@ fun QuizScreen(
     // missing from the downloaded envelope). Null (the default)
     // keeps the plain message for quizzes with no section behind
     // them; bank quizzes pass a re-download of their section.
-    onRetrySection: (() -> Unit)? = null
+    onRetrySection: (() -> Unit)? = null,
+    // UWorld language (owner, 2027-01-01): null hides the language
+    // bar; non-null shows it as fixed chrome under the stats strip
+    // (never floating over the question/timer as before).
+    uworldLangAr: Boolean? = null,
+    onUworldLangChange: (Boolean) -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
     val session = rememberQuizSessionState(
@@ -116,7 +121,10 @@ fun QuizScreen(
 
     QuizScreenScaffold(
         session = session,
-        args = QuizScreenArgs(title, questions, sections, ltr, enrichment, questionStats),
+        args = QuizScreenArgs(
+            title, questions, sections, ltr, enrichment, questionStats,
+            uworldLangAr, onUworldLangChange
+        ),
         meta = QuizScreenMeta(sourcePath, subjectName),
         callbacks = QuizScreenCallbacks(onBack, onOpenConceptUnit, onRetrySection)
     )

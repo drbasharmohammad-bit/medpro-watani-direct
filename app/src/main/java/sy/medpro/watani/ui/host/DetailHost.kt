@@ -1,18 +1,10 @@
 package sy.medpro.watani.ui.host
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import sy.medpro.watani.ui.cases.CasePlayerScreen
-import sy.medpro.watani.ui.isExpandedWidth
 import sy.medpro.watani.ui.quiz.QuizScreen
-import sy.medpro.watani.ui.quiz.UworldLangToggle
 import sy.medpro.watani.ui.viewmodel.MainViewModel
 import sy.medpro.watani.ui.viewmodel.ScreenState
 import sy.medpro.watani.ui.viewmodel.openDamascusQuiz
@@ -181,12 +173,9 @@ sy.medpro.watani.ui.home.FullDawraDetailScreen(
 
 @Composable
 private fun QuizHost(screen: ScreenState.Quiz, viewModel: MainViewModel) {
-// UWorld bilingual (1.2.65): the
-// language chips float over the
-// quiz (below its top bar) only
-// when the English sidecar
-// loaded for this quiz.
-Box(modifier = Modifier.fillMaxSize()) {
+    // UWorld bilingual: the language choice is fixed chrome inside
+    // QuizScreen (labelled bar under the stats strip), shown only
+    // when the English sidecar loaded — never a floating overlay.
     QuizScreen(
         title = screen.title,
         questions = screen.questions,
@@ -197,14 +186,9 @@ Box(modifier = Modifier.fillMaxSize()) {
             (screen.english.isNotEmpty() && !screen.uwLangAr),
         sections = screen.sections,
         enrichment = screen.enrichment,
-        // Solve-rate stats (DESIGN.md §3.3 B2): live gateway aggregates
-        // per question id, merged over the UWorld enrichment in the
-        // question list (gateway stats win when present).
+        // Solve-rate stats: live gateway aggregates per question id.
         questionStats = screen.questionStats,
-        // 1.2.70 O5: an empty bank quiz can
-        // re-download its own section and
-        // step back to the subject screen,
-        // where the download progress shows.
+        // Empty bank quiz can re-download its own section.
         onRetrySection = screen.sourcePath?.let { p ->
             {
                 viewModel.redownloadSection(p)
@@ -213,22 +197,8 @@ Box(modifier = Modifier.fillMaxSize()) {
         },
         onOpenConceptUnit = { unitId ->
             viewModel.openConceptUnit(unitId)
-        }
+        },
+        uworldLangAr = if (screen.english.isNotEmpty()) screen.uwLangAr else null,
+        onUworldLangChange = { ar -> viewModel.setUworldQuizLanguage(ar) }
     )
-    if (screen.english.isNotEmpty()) {
-        // Tablet 1.2.75: the toggle sits just below the 52 dp top
-        // bar (64 dp); on expanded windows the top bar is hidden,
-        // so it floats near the top instead of in empty space.
-        val toggleTop = if (isExpandedWidth()) 8.dp else 64.dp
-        UworldLangToggle(
-            langAr = screen.uwLangAr,
-            onToggleLang = { ar ->
-                viewModel.setUworldQuizLanguage(ar)
-            },
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = toggleTop, end = 16.dp)
-        )
-    }
-}
 }
