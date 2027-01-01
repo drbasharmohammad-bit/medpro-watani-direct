@@ -28,11 +28,14 @@ import kotlin.coroutines.resume
 private const val FIREBASE_SIGN_IN_TIMEOUT_MS = 60_000L
 
 @Suppress("TooGenericExceptionCaught")
+private const val FIREBASE_SIGN_IN_TIMEOUT_MS = 60_000L
+
 object GoogleSignInHelper {
 
     private const val SERVER_CLIENT_ID =
         "660952704333-8cdodgfk7prfj3sv70725fu6oq9h0mjr.apps.googleusercontent.com"
 
+    @Suppress("TooGenericExceptionCaught")
     suspend fun signInWithGoogle(context: Context): Result<Unit> {
         return try {
             val credentialManager = CredentialManager.create(context)
