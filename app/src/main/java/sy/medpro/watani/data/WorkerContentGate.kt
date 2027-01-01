@@ -71,7 +71,7 @@ object WorkerContentGate {
         // on R2 behind the gateway (gateway GATEWAY_PREFIXES
         // gained 'medboss/' on 2026-12-27), but this mirror list
         // never gained it — so contentRequest sent every
-        // medboss/* fetch straight to Pages, which 404s (the
+        // medboss/… fetch straight to Pages, which 404s (the
         // files are not Pages assets), and the section hung on
         // «جارٍ تجهيز القسم…» through 6 retries x2 attempts on
         // every open with no local copy. Same treatment as
