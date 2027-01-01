@@ -25,7 +25,7 @@ class MedBossPackTest {
     }
 
     /**
-     * 1.2.116 ROOT FIX pin: medboss/* lives only on R2 behind
+     * 1.2.116 ROOT FIX pin: medboss/… lives only on R2 behind
      * the gateway. If this prefix ever leaves the restricted
      * mirror list again, contentRequest sends it to Pages,
      * Pages 404s, and the section hangs on «جارٍ تجهيز القسم…»
