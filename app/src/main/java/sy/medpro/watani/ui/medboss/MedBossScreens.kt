@@ -396,6 +396,7 @@ private fun MedBossSeriesContent(
 }
 
 @Composable
+@Suppress("LongParameterList")
 private fun MedBossBookContent(
     entry: MedBossBookEntry,
     book: MedBossBook?,
@@ -494,6 +495,7 @@ private fun MedBossBookContent(
 }
 
 @Composable
+@Suppress("LongParameterList")
 private fun MedBossTopicContent(
     topic: MedBossTopic,
     tab: Int,

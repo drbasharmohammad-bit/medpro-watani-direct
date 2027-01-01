@@ -65,6 +65,8 @@ import sy.medpro.watani.ui.theme.brandInk
 // unchanged.
 
 
+private const val DAILY_CHALLENGE_LOAD_TIMEOUT_MS = 60_000L
+
 @Composable
 internal fun DailyChallengeContent(
     state: DailyChallengeState,
