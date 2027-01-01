@@ -260,26 +260,139 @@ fun FavoritesScreen(onBack: () -> Unit) {
     val favUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
     val favPrefsName = if (favUid.isNullOrBlank()) "watani_favorites" else "watani_favorites_$favUid"
     val prefs = remember(favUid) { context.getSharedPreferences(favPrefsName, Context.MODE_PRIVATE) }
+    val payloadStore = remember(favUid) {
+        sy.medpro.watani.data.SavedQuestionsStore.favorites(context)
+    }
     var favs by remember(favUid) { mutableStateOf(prefs.getStringSet("fav_list", emptySet()) ?: emptySet()) }
+    var payloads by remember(favUid) { mutableStateOf(payloadStore.list()) }
+    var reviewing by remember(favUid) {
+        mutableStateOf<sy.medpro.watani.data.SavedQuestion?>(null)
+    }
+    val refresh = {
+        favs = prefs.getStringSet("fav_list", emptySet()) ?: emptySet()
+        payloads = payloadStore.list()
+    }
+    val removeFavorite = { key: String ->
+        val next = favs - key
+        prefs.edit().putStringSet("fav_list", next).apply()
+        payloadStore.delete(key)
+        favs = next
+        payloads = payloadStore.list()
+    }
 
+    // 1.2.119 legacy heal: favorites saved before payloads existed
+    // hold only the heart key. Resolve each against the offline
+    // question index (downloaded sections) and store its payload,
+    // so old favorites open too. Failure leaves the row readable
+    // with a delete action — never a raw id, never a hang.
+    LaunchedEffect(favUid) {
+        val payloadKeys = payloadStore.list().map { it.key }.toSet()
+        val legacy = favs.filter { it !in payloadKeys }
+        if (legacy.isEmpty()) return@LaunchedEffect
+        try {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val repo = WataniRepository(context)
+                val index = sy.medpro.watani.data.QuestionSearchIndex(context)
+                try {
+                    sy.medpro.watani.data.ensureQuestionSearchIndex(repo, index)
+                    legacy.forEach { key ->
+                        val doc = index.findByQidOrText(key)
+                        if (doc != null) {
+                            payloadStore.save(
+                                sy.medpro.watani.data.SavedQuestion(
+                                    key = key,
+                                    questionId = doc.qid,
+                                    sourcePath = doc.sectionPath,
+                                    subject = doc.subject,
+                                    title = doc.topic.ifBlank { doc.subject },
+                                    stem = doc.text,
+                                    options = doc.options,
+                                    correctIndices = if (doc.correctIndex >= 0) {
+                                        listOf(doc.correctIndex)
+                                    } else {
+                                        emptyList()
+                                    },
+                                    explanation = doc.explanation,
+                                    whyCorrect = null,
+                                    whyWrong = null,
+                                    summary = null,
+                                    zubda = null,
+                                    ltr = false,
+                                    savedAt = System.currentTimeMillis()
+                                )
+                            )
+                        }
+                    }
+                } finally {
+                    index.close()
+                }
+            }
+            refresh()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Index unavailable: legacy rows stay as they are.
+        }
+    }
+
+    androidx.activity.compose.BackHandler(enabled = reviewing != null) {
+        reviewing = null
+        refresh()
+    }
+    val entry = reviewing
+    if (entry != null) {
+        sy.medpro.watani.ui.saved.SavedQuestionReview(
+            entry = entry,
+            onBack = {
+                reviewing = null
+                refresh()
+            }
+        )
+        return
+    }
+
+    val payloadKeys = payloads.map { it.key }.toSet()
+    val legacy = favs.filter { it !in payloadKeys }
     DrawerScreenScaffold(title = sy.medpro.watani.data.tr("المفضلة"), onBack = onBack) { padding ->
-        if (favs.isEmpty()) {
+        if (payloads.isEmpty() && legacy.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                 FavoritesEmpty(onBack = onBack)
             }
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(favs.toList()) { item ->
-                    FavoriteRow(item = item) {
-                        val next = favs - item
-                        prefs.edit().putStringSet("fav_list", next).apply()
-                        favs = next
+                items(payloads, key = { it.key }) { item ->
+                    sy.medpro.watani.ui.saved.SavedQuestionRow(
+                        entry = item,
+                        hasNote = false,
+                        onOpen = { reviewing = item },
+                        onDelete = { removeFavorite(item.key) }
+                    )
+                }
+                items(legacy) { item ->
+                    FavoriteRow(item = legacyFavoriteLabel(item)) {
+                        removeFavorite(item)
                     }
                 }
             }
         }
     }
 }
+
+/** A legacy favorite with no resolvable payload: show its stem
+ * when the key is the stem itself, otherwise a plain label —
+ * never the raw question id. */
+private fun legacyFavoriteLabel(item: String): String {
+    val looksLikeStem = item.contains(' ') && item.length > LEGACY_STEM_MIN_CHARS
+    return if (looksLikeStem) {
+        item
+    } else {
+        sy.medpro.watani.data.tr(
+            "عنصر محفوظ سابقاً — أعد إضافته من بطاقته ليفتح من هنا"
+        )
+    }
+}
+
+private const val LEGACY_STEM_MIN_CHARS = 24
 
 // 16. My Notes
 @Composable
