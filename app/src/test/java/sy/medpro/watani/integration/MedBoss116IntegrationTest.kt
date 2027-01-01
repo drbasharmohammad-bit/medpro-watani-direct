@@ -127,10 +127,17 @@ class MedBoss116IntegrationTest {
         waitText("البورد 1")
         composeRule.onNodeWithText("البورد 1").performClick()
         waitText("أسئلة البورد")
-        composeRule.onNodeWithText("أسئلة البورد").performClick()
+        composeRule.onNodeWithText("1 سؤالاً — اضغط للبدء").performClick()
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
-            viewModel.uiState.value.screenState is ScreenState.Quiz
+            viewModel.uiState.value.screenState is ScreenState.Quiz ||
+                composeRule.onAllNodes(hasText("تعذّر فتح الأسئلة", substring = true))
+                    .fetchSemanticsNodes().isNotEmpty()
         }
+        assertTrue(
+            "quiz did not open; screen=" +
+                viewModel.uiState.value.screenState,
+            viewModel.uiState.value.screenState is ScreenState.Quiz
+        )
         val quiz = viewModel.uiState.value.screenState as ScreenState.Quiz
         assertEquals(1, quiz.questions.size)
         assertEquals("سؤال بورد عن فقر الدم؟", quiz.questions.first().text)
