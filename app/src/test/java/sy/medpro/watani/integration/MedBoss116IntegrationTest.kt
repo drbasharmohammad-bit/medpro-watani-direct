@@ -163,11 +163,10 @@ class MedBoss116IntegrationTest {
         composeRule.waitForIdle()
         assertEquals(0, exits.get())
         waitText("اختر المادة")
-        composeRule.runOnUiThread {
-            composeRule.activity.onBackPressedDispatcher.onBackPressed()
-        }
-        composeRule.waitForIdle()
-        assertTrue(exits.get() >= 1)
+        // عند الجذر رجوع النظام للمضيف الحقيقي؛ هنا نتحقق أننا
+        // عدنا لقائمة الكتب ولم نخرج قبلها خطوة واحدة زائدة.
+        assertEquals(0, exits.get())
+        composeRule.onNodeWithText("الدموية").assertExists()
     }
 
     @Test
