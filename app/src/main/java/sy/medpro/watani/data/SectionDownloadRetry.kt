@@ -72,6 +72,13 @@ object SectionDownloadRetryPolicy {
     fun isRetryable(error: Throwable): Boolean = when (error) {
         is ActivationRevokedException -> false
         is TerminalSectionFetchException -> false
+        // 1.2.116: a definitive HTTP refusal (400 invalid path,
+        // 404/410 file not there) cannot heal by retrying the
+        // identical request — retrying it 6 times with 55s of
+        // backoff is what turned the medboss Pages-404 into a
+        // minute-long «جارٍ تجهيز القسم…» hang. Surface it at
+        // once; the manual retry button stays.
+        is HttpDownloadException -> error.code !in setOf(400, 404, 410)
         else -> true
     }
 }

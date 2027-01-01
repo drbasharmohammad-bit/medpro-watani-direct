@@ -152,7 +152,14 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(prefs.getInt("tab", 0)) }
     val scope = rememberCoroutineScope()
     var offlineProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var offlineMessage by remember { mutableStateOf<String?>(null) }
     var loadPercent by remember { mutableStateOf<Int?>(null) }
+    // 1.2.116: فشل الكتاب حالة ظاهرة مع إعادة محاولة —
+    // كان book==null دوّاراً أبدياً بلا رسالة ولا مخرج.
+    var bookFailed by remember { mutableStateOf(false) }
+    var bookRetry by remember { mutableStateOf(0) }
+    var quizOpening by remember { mutableStateOf(false) }
+    var quizFailed by remember { mutableStateOf(false) }
 
     fun savePosition() {
         prefs.edit()
@@ -172,8 +179,15 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
     val series = index?.series?.firstOrNull { it.key == seriesKey }
         ?: index?.series?.firstOrNull()
     val bookEntry = series?.books?.firstOrNull { it.subject == bookSubject }
-    LaunchedEffect(bookEntry?.file) {
-        book = bookEntry?.file?.let { viewModel.loadMedBossBook(it) }
+    LaunchedEffect(bookEntry?.file, bookRetry) {
+        book = null
+        bookFailed = false
+        offlineMessage = null
+        val file = bookEntry?.file
+        if (file != null) {
+            book = viewModel.loadMedBossBook(file)
+            bookFailed = book == null
+        }
     }
     val topic = book?.topics?.firstOrNull { it.title == topicTitle }
     // 1.2.115: تاريخ السلسلة (MedBoss/MiniBoss) — الرجوع
@@ -260,25 +274,51 @@ fun MedBossScreen(viewModel: MainViewModel, onBack: () -> Unit) {
                 topic != null && bookEntry != null -> MedBossTopicContent(
                     topic = topic,
                     tab = tab,
-                    onTab = { tab = it; savePosition() },
+                    opening = quizOpening,
+                    openFailed = quizFailed,
+                    onTab = { tab = it; quizFailed = false; savePosition() },
                     onOpenQuiz = { title, refs ->
-                        viewModel.openMedBossQuiz(title, bookEntry.subject, refs)
+                        if (!quizOpening) {
+                            quizOpening = true
+                            quizFailed = false
+                            viewModel.openMedBossQuiz(
+                                title, bookEntry.subject, refs
+                            ) { ok ->
+                                quizOpening = false
+                                quizFailed = !ok
+                            }
+                        }
                     }
                 )
                 bookEntry != null -> MedBossBookContent(
                     entry = bookEntry,
                     book = book,
+                    bookFailed = bookFailed,
                     offlineProgress = offlineProgress,
+                    offlineMessage = offlineMessage,
+                    onRetryBook = { bookRetry += 1 },
                     onDownloadOffline = {
                         val file = bookEntry.file ?: return@MedBossBookContent
-                        scope.launch {
-                            viewModel.downloadMedBossBookOffline(file) { done, total ->
+                        if (offlineProgress == null) scope.launch {
+                            offlineMessage = null
+                            val failed = viewModel.downloadMedBossBookOffline(file) { done, total ->
                                 offlineProgress = done to total
                             }
                             offlineProgress = null
+                            offlineMessage = when {
+                                failed == 0 ->
+                                    "اكتمل تحميل المادة — تفتح الآن بلا إنترنت."
+                                failed > 0 ->
+                                    "نقص $failed ملفاً — تأكد من الاتصال وأعد التحميل."
+                                else ->
+                                    "تعذّر تحميل المادة — تأكد من الاتصال وحاول مجدداً."
+                            }
                         }
                     },
-                    onTopic = { topicTitle = it.title; tab = 0; savePosition() }
+                    onTopic = {
+                        topicTitle = it.title; tab = 0; quizFailed = false
+                        savePosition()
+                    }
                 )
                 series != null -> MedBossSeriesContent(
                     index = index!!,
@@ -359,7 +399,10 @@ private fun MedBossSeriesContent(
 private fun MedBossBookContent(
     entry: MedBossBookEntry,
     book: MedBossBook?,
+    bookFailed: Boolean,
     offlineProgress: Pair<Int, Int>?,
+    offlineMessage: String?,
+    onRetryBook: () -> Unit,
     onDownloadOffline: () -> Unit,
     onTopic: (MedBossTopic) -> Unit
 ) {
@@ -372,6 +415,7 @@ private fun MedBossBookContent(
                 color = MaterialTheme.colorScheme.primary
             )
             Spacer(modifier = Modifier.height(10.dp))
+            if (!entry.placeholder && entry.file != null) {
             Button(onClick = onDownloadOffline, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Download, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -381,14 +425,46 @@ private fun MedBossBookContent(
                         else -> "تحميل المادة للأوفلاين"
                     }))
             }
+            offlineMessage?.let { msg ->
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    sy.medpro.watani.data.tr(msg),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = libMuted()
+                )
+            }
             Spacer(modifier = Modifier.height(6.dp))
             Text(sy.medpro.watani.data.tr("الأقسام بترتيب فهرس الكتاب:"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.primary
             )
+            }
         }
-        if (book == null) {
+        if (entry.placeholder || entry.file == null) {
+            item {
+                Text(
+                    sy.medpro.watani.data.tr("مكانها جاهز — فهرسها قيد التحضير، وتُفتح فور وصول كتابها."),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = libMuted()
+                )
+            }
+        } else if (book == null && bookFailed) {
+            item {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        sy.medpro.watani.data.tr("تعذّر تحميل المادة — تأكد من الاتصال وحاول مجدداً."),
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(onClick = onRetryBook) {
+                        Text(sy.medpro.watani.data.tr("إعادة المحاولة"))
+                    }
+                }
+            }
+        } else if (book == null) {
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -421,6 +497,8 @@ private fun MedBossBookContent(
 private fun MedBossTopicContent(
     topic: MedBossTopic,
     tab: Int,
+    opening: Boolean,
+    openFailed: Boolean,
     onTab: (Int) -> Unit,
     onOpenQuiz: (String, List<MedBossRef>) -> Unit
 ) {
@@ -443,6 +521,31 @@ private fun MedBossTopicContent(
                         label = { Text(sy.medpro.watani.data.tr("$label $count"), maxLines = 1) }
                     )
                 }
+            }
+        }
+        if (opening) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        sy.medpro.watani.data.tr("جارٍ فتح الأسئلة…"),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+        if (openFailed) {
+            item {
+                Text(
+                    sy.medpro.watani.data.tr("تعذّر فتح الأسئلة — تأكد من الاتصال واضغط مجدداً."),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
         when (tab) {

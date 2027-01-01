@@ -56,6 +56,38 @@ class SectionDownloadRetryPolicyTest {
         )
     }
 
+    /** 1.2.116: definitive HTTP refusals surface at once —
+     * retrying a 404 six times turned a wrong-route fetch into
+     * a minute-long hang. Transient HTTP stays retryable. */
+    @Test
+    fun definitiveHttpRefusals_areTerminal() {
+        assertFalse(
+            SectionDownloadRetryPolicy.isRetryable(
+                HttpDownloadException(404, null, "not found")
+            )
+        )
+        assertFalse(
+            SectionDownloadRetryPolicy.isRetryable(
+                HttpDownloadException(400, null, "invalid path")
+            )
+        )
+        assertFalse(
+            SectionDownloadRetryPolicy.isRetryable(
+                HttpDownloadException(410, null, "gone")
+            )
+        )
+        assertTrue(
+            SectionDownloadRetryPolicy.isRetryable(
+                HttpDownloadException(503, null, "busy")
+            )
+        )
+        assertTrue(
+            SectionDownloadRetryPolicy.isRetryable(
+                HttpDownloadException(429, 5_000L, "slow down")
+            )
+        )
+    }
+
     @Test
     fun decisions_areTerminal_neverRetried() {
         assertFalse(

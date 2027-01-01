@@ -58,21 +58,32 @@ suspend fun MainViewModel.ensureMedBossText(
 suspend fun MainViewModel.loadMedBossIndex(
     onProgress: (Float) -> Unit = {}
 ): MedBossIndex? {
+    val hadLocal = withContext(Dispatchers.IO) {
+        repository.readSectionText(MedBossPack.INDEX_PATH) != null
+    }
     val first = kotlinx.coroutines.withTimeoutOrNull(30_000) {
         ensureMedBossText(MedBossPack.INDEX_PATH, onProgress)
     }?.let { parseMedBossIndex(it) }
-    if (first != null) return first
-    // كاش قديم فاسد التحليل: جلبة طازجة واحدة ثم حسم.
-    return kotlinx.coroutines.withTimeoutOrNull(30_000) {
+    if (first != null && first.series.isNotEmpty()) return first
+    // 1.2.116: الجلبة الطازجة فقط لكاش محلي فاسد التحليل.
+    // غياب المحلي وفشل الجلب = خطأ يُعرض فوراً مع إعادة
+    // محاولة، لا جولة ثانية صامتة تضاعف زمن «جارٍ التجهيز».
+    if (!hadLocal) return null
+    val fresh = kotlinx.coroutines.withTimeoutOrNull(30_000) {
         ensureMedBossText(MedBossPack.INDEX_PATH, onProgress, forceFresh = true)
     }?.let { parseMedBossIndex(it) }
+    return fresh?.takeIf { it.series.isNotEmpty() }
 }
 
 suspend fun MainViewModel.loadMedBossBook(file: String): MedBossBook? {
+    val hadLocal = withContext(Dispatchers.IO) {
+        repository.readSectionText(file) != null
+    }
     val first = kotlinx.coroutines.withTimeoutOrNull(30_000) {
         ensureMedBossText(file)
     }?.let { parseMedBossBook(it) }
     if (first != null) return first
+    if (!hadLocal) return null
     return kotlinx.coroutines.withTimeoutOrNull(30_000) {
         ensureMedBossText(file, forceFresh = true)
     }?.let { parseMedBossBook(it) }
@@ -81,11 +92,14 @@ suspend fun MainViewModel.loadMedBossBook(file: String): MedBossBook? {
 /** Offline download of one book: its file plus every content
  * file its topics reference, through the same section download
  * system. Reports real done/total counts. */
+/** Returns how many files could NOT be landed (0 = complete
+ * offline copy). The screen shows the real outcome instead of
+ * silently counting failures as done (1.2.116). */
 suspend fun MainViewModel.downloadMedBossBookOffline(
     bookFile: String,
     onProgress: (Int, Int) -> Unit
-) {
-    val book = loadMedBossBook(bookFile) ?: return
+): Int {
+    val book = loadMedBossBook(bookFile) ?: return -1
     val paths = linkedSetOf(bookFile)
     book.topics.forEach { topic ->
         topic.refs.national.forEach { paths += it.file }
@@ -94,12 +108,17 @@ suspend fun MainViewModel.downloadMedBossBookOffline(
         topic.refs.board.forEach { paths += it.file }
     }
     var done = 0
+    var failed = 0
     onProgress(0, paths.size)
     for (path in paths) {
-        ensureMedBossText(path)
+        val landed = kotlinx.coroutines.withTimeoutOrNull(120_000) {
+            ensureMedBossText(path)
+        }
+        if (landed == null) failed += 1
         done += 1
         onProgress(done, paths.size)
     }
+    return failed
 }
 
 /** Resolves references into questions from their content files,
@@ -146,14 +165,24 @@ private suspend fun MainViewModel.medBossQuestionsInFile(
 fun MainViewModel.openMedBossQuiz(
     title: String,
     subjectName: String,
-    refs: List<MedBossRef>
+    refs: List<MedBossRef>,
+    onResult: (Boolean) -> Unit = {}
 ) {
     viewModelScope.launch {
         if (!quizEntryAllowed(sy.medpro.watani.data.ImportantPacks.GATE_PATH)) {
+            onResult(false)
             return@launch
         }
-        val questions = resolveMedBossQuestions(refs)
-        if (questions.isEmpty()) return@launch
+        // 1.2.116: مهلة حاسمة وحالة ظاهرة — الضغطة لا تموت
+        // صامتة ولا تعلّق بلا نهاية إن فشل جلب ملف أسئلة.
+        val questions = kotlinx.coroutines.withTimeoutOrNull(120_000) {
+            resolveMedBossQuestions(refs)
+        }.orEmpty()
+        if (questions.isEmpty()) {
+            onResult(false)
+            return@launch
+        }
+        onResult(true)
         navigateTo(
             ScreenState.Quiz(
                 title = title,

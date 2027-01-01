@@ -177,7 +177,7 @@ internal fun WataniRepository.executeSectionFetchException(
         resp.code == WataniRepository.HTTP_UNAUTHORIZED || resp.code == WataniRepository.HTTP_FORBIDDEN ->
             if (isTestHostFetch) {
                 Result.failure(
-                    Exception("فشل التحميل من مضيف الاختبار — تحقق من الاتصال وحاول مجددًا.")
+                    TerminalSectionFetchException("فشل التحميل من مضيف الاختبار — تحقق من الاتصال وحاول مجددًا.")
                 )
             } else if (WorkerActivationApi.requiresActivation(context, path) ||
                 WorkerActivationApi.isActivated(context)
@@ -186,11 +186,11 @@ internal fun WataniRepository.executeSectionFetchException(
                 // one token renewal and retries; only a proven
                 // revocation from that renewal wipes anything.
                 Result.failure(
-                    Exception("تعذّر التحقق من التفعيل الآن — تحقق من الاتصال وحاول مجددًا.")
+                    TerminalSectionFetchException("تعذّر التحقق من التفعيل الآن — تحقق من الاتصال وحاول مجددًا.")
                 )
             } else {
                 Result.failure(
-                    Exception("انتهت جلسة تسجيل الدخول — أعد تسجيل الدخول ثم حاول مجددًا.")
+                    TerminalSectionFetchException("انتهت جلسة تسجيل الدخول — أعد تسجيل الدخول ثم حاول مجددًا.")
                 )
             }
         !resp.isSuccessful && resp.code != WataniRepository.HTTP_PARTIAL_CONTENT -> Result.failure(

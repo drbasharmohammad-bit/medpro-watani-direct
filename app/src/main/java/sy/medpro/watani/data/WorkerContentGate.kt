@@ -66,7 +66,18 @@ object WorkerContentGate {
         "tips/",
         // 1.2.83 — the four new server-driven tools live here
         // (tools/index.json + case files + radiology images).
-        "tools/"
+        "tools/",
+        // 1.2.116 ROOT FIX: «ادرس مع MEDBOSS» files live ONLY
+        // on R2 behind the gateway (gateway GATEWAY_PREFIXES
+        // gained 'medboss/' on 2026-12-27), but this mirror list
+        // never gained it — so contentRequest sent every
+        // medboss/* fetch straight to Pages, which 404s (the
+        // files are not Pages assets), and the section hung on
+        // «جارٍ تجهيز القسم…» through 6 retries x2 attempts on
+        // every open with no local copy. Same treatment as
+        // questions/: free mode opens it to any signed-in
+        // student, paid mode to activated only.
+        "medboss/"
     )
 
     /**
