@@ -286,6 +286,37 @@ class TipsLogicTest {
     }
 
     @Test
+    fun packSyncActionVerdicts() {
+        val entry = ManifestFileEntry(hash = "abcdef0123456789", size = 10L, count = null, version = null)
+        assertEquals(
+            TipsRepository.TipsPackSyncAction.UNPUBLISHED,
+            TipsRepository.packSyncAction(hasFile = false, storedHash = null, entry = null)
+        )
+        assertEquals(
+            TipsRepository.TipsPackSyncAction.DOWNLOAD,
+            TipsRepository.packSyncAction(hasFile = false, storedHash = null, entry = entry)
+        )
+        assertEquals(
+            TipsRepository.TipsPackSyncAction.UPDATE,
+            TipsRepository.packSyncAction(hasFile = true, storedHash = "0000", entry = entry)
+        )
+        assertEquals(
+            TipsRepository.TipsPackSyncAction.CURRENT,
+            TipsRepository.packSyncAction(hasFile = true, storedHash = "ABCDEF0123456789", entry = entry)
+        )
+    }
+
+    @Test
+    fun syncAllPacksThrottleVerdicts() {
+        val hour = 60 * 60 * 1000L
+        assertTrue(TipsRepository.shouldSyncAllPacks(false, hour, 0L, 0, 0))
+        assertTrue(TipsRepository.shouldSyncAllPacks(true, hour, hour, 12, 12))
+        assertFalse(TipsRepository.shouldSyncAllPacks(false, hour + 1000L, hour, 12, 12))
+        assertTrue(TipsRepository.shouldSyncAllPacks(false, hour + 1000L, hour, 11, 12))
+        assertTrue(TipsRepository.shouldSyncAllPacks(false, 2 * hour, hour, 12, 12))
+    }
+
+    @Test
     fun sha256Prefix16MatchesKnownDigest() {
         // sha256("") = e3b0c44298fc1c149afbf4c8996fb924...
         assertEquals("e3b0c44298fc1c14", TipsRepository.sha256Prefix16(ByteArray(0)))

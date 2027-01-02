@@ -31,6 +31,14 @@ import java.security.MessageDigest
  * - Bank integration: [WataniRepository.downloadSection] calls
  *   [ensurePackForBankDownload] after a national-bank subject shard
  *   lands, so a full subject download brings its tips pack with it.
+ * - Offline-first (1.2.121, owner's order): the whole زوادة lives
+ *   ON the student's device, not live-linked. [syncAllPacks]
+ *   downloads every published pack proactively — at app start and
+ *   on connectivity return ([onAppStartScheduled]) and when the
+ *   section opens — so reading never needs the network. We update
+ *   the content server-side only; a manifest hash change silently
+ *   refreshes that subject's pack on the next sync. A failed or
+ *   offline sync keeps every cached pack exactly as it was.
  *
  * **Outbox (writing).** Per-account SharedPreferences store (the
  * repo's persistence pattern — Logbook/ProfileNameStore; no DataStore
@@ -49,6 +57,11 @@ object TipsRepository {
     private const val KEY_OUTBOX = "outbox_json"
     private const val SHA_PREFIX_LENGTH = 16
     private const val DOWNLOAD_BUFFER_BYTES = 16 * 1024
+    private const val KEY_LAST_PACK_SYNC_MS = "tips_last_pack_sync_ms"
+    private const val KEY_PUBLISHED_PACK_COUNT = "tips_published_pack_count"
+    // How often the proactive all-packs sync may re-check the
+    // manifest (missing packs always bypass the throttle).
+    private const val PACK_SYNC_MIN_INTERVAL_MS = 60 * 60 * 1000L
 
     // D12/C7: the factory INTERACTIVE profile (read 30 s -> 60 s
     // by design — the profile value; packs are small and the
@@ -114,6 +127,113 @@ object TipsRepository {
         return !hasFile ||
             (manifestHash != null && !manifestHash.equals(storedHash?.trim(), ignoreCase = true))
     }
+
+    /** What one subject needs from an all-packs sync. */
+    enum class TipsPackSyncAction { DOWNLOAD, UPDATE, CURRENT, UNPUBLISHED }
+
+    /** Pure per-subject sync verdict (unit-tested): no manifest
+     * entry = nothing published for that subject yet; no file =
+     * first download; hash moved = our content update; same hash =
+     * already on the device, no network for it. */
+    fun packSyncAction(hasFile: Boolean, storedHash: String?, entry: ManifestFileEntry?): TipsPackSyncAction {
+        val manifestHash = entry?.hash?.trim()?.takeIf { it.isNotEmpty() }
+        return when {
+            entry == null -> TipsPackSyncAction.UNPUBLISHED
+            !hasFile -> TipsPackSyncAction.DOWNLOAD
+            manifestHash != null && !manifestHash.equals(storedHash?.trim(), ignoreCase = true) ->
+                TipsPackSyncAction.UPDATE
+            else -> TipsPackSyncAction.CURRENT
+        }
+    }
+
+    /** Pure throttle verdict for the proactive sync (unit-tested):
+     * run when forced, when it never ran, when a known published
+     * pack is missing from the device, or when the interval passed
+     * (that re-check is how our server-side updates reach students). */
+    fun shouldSyncAllPacks(
+        force: Boolean,
+        nowMs: Long,
+        lastSyncMs: Long,
+        downloadedCount: Int,
+        knownPublishedCount: Int
+    ): Boolean =
+        force || lastSyncMs <= 0L || downloadedCount < knownPublishedCount ||
+            nowMs - lastSyncMs >= PACK_SYNC_MIN_INTERVAL_MS
+
+    /** How many subject packs are already on this device. */
+    fun downloadedPackCount(context: Context): Int =
+        TipsContract.SUBJECTS.count { hasCachedPack(context, it) }
+
+    /** Outcome of one all-packs sync, for tests and diagnostics. */
+    data class TipsPackSyncResult(
+        val published: Int,
+        val downloaded: Int,
+        val updated: Int,
+        val current: Int,
+        val failed: Int
+    )
+
+    /**
+     * Download/refresh EVERY published pack in one pass (1.2.121):
+     * one manifest fetch, then [ensurePack] per published subject —
+     * missing packs land, hash-changed packs update silently,
+     * current packs cost no network. Returns null when the manifest
+     * is unreachable (offline) or the throttle says not yet; every
+     * cached pack stands either way, so reading stays offline.
+     */
+    suspend fun syncAllPacks(context: Context, force: Boolean = false): TipsPackSyncResult? =
+        withContext(Dispatchers.IO) {
+            val prefs = context.getSharedPreferences(PREF_CONFIG, Context.MODE_PRIVATE)
+            val due = shouldSyncAllPacks(
+                force = force,
+                nowMs = System.currentTimeMillis(),
+                lastSyncMs = prefs.getLong(KEY_LAST_PACK_SYNC_MS, 0L),
+                downloadedCount = downloadedPackCount(context),
+                knownPublishedCount = prefs.getInt(KEY_PUBLISHED_PACK_COUNT, 0)
+            )
+            if (!due) return@withContext null
+            val manifest = try {
+                WataniRepository(context.applicationContext).fetchManifest().getOrNull()
+            } catch (_: Exception) {
+                null
+            } ?: return@withContext null
+            var published = 0
+            var downloaded = 0
+            var updated = 0
+            var current = 0
+            var failed = 0
+            for (subject in TipsContract.SUBJECTS) {
+                val entry = manifest.files?.get(TipsContract.packPath(subject)) ?: continue
+                published++
+                val action = packSyncAction(
+                    hasFile = hasCachedPack(context, subject),
+                    storedHash = storedPackHash(context, subject),
+                    entry = entry
+                )
+                if (action == TipsPackSyncAction.CURRENT) {
+                    current++
+                    continue
+                }
+                ensurePack(context, subject, entry)
+                val landed = hasCachedPack(context, subject) &&
+                    entry.hash?.trim()?.equals(storedPackHash(context, subject)?.trim(), ignoreCase = true) == true
+                when {
+                    !landed -> failed++
+                    action == TipsPackSyncAction.DOWNLOAD -> downloaded++
+                    else -> updated++
+                }
+            }
+            // Record the pass only when nothing failed, so a partial
+            // (weak-link) sync retries on the next trigger instead of
+            // waiting out the throttle with packs still missing.
+            if (failed == 0) {
+                prefs.edit()
+                    .putLong(KEY_LAST_PACK_SYNC_MS, System.currentTimeMillis())
+                    .putInt(KEY_PUBLISHED_PACK_COUNT, published)
+                    .apply()
+            }
+            TipsPackSyncResult(published, downloaded, updated, current, failed)
+        }
 
     /**
      * Ensure [subject]'s pack is on the device and current against
@@ -347,7 +467,11 @@ object TipsRepository {
             }
         }
         val eng = if (claimed) engine(context) else null
-        if (eng == null) {
+        // 1.2.121: the pack sync runs for every signed-in student
+        // even when the outbox engine is unavailable — the زوادة
+        // must be on the device before it is ever opened offline.
+        val signedIn = claimed && FirebaseAuth.getInstance().currentUser != null
+        if (eng == null && !signedIn) {
             if (claimed) {
                 synchronized(this) { onAppStartInFlight = false }
             }
@@ -358,7 +482,8 @@ object TipsRepository {
             // loss at the next trigger.
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    eng.syncNow()
+                    if (signedIn) syncAllPacks(context)
+                    eng?.syncNow()
                 } catch (_: Exception) {
                 } finally {
                     synchronized(this@TipsRepository) { onAppStartInFlight = false }

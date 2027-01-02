@@ -43,6 +43,8 @@ import kotlinx.coroutines.withContext
 import sy.medpro.watani.data.TipItem
 import sy.medpro.watani.data.TipsContract
 import sy.medpro.watani.data.TipsRepository
+import sy.medpro.watani.data.WorkerActivationApi
+import sy.medpro.watani.data.isOnline
 import sy.medpro.watani.data.tipAuthorDisplay
 import sy.medpro.watani.ui.drawer.DrawerScreenScaffold
 import sy.medpro.watani.ui.library.LibCard
@@ -131,25 +133,39 @@ internal fun TipsSubjectsContent(
 ) {
     val context = LocalContext.current
     var counts by remember { mutableStateOf(TipsRepository.cachedCounts(context)) }
+    var downloaded by remember { mutableStateOf(TipsRepository.downloadedPackCount(context)) }
     LaunchedEffect(Unit) {
-        // Silent background fill: subjects without a cached pack try
-        // one download pass (a subject with no published pack stays
-        // a normal empty entry — never an error).
+        // 1.2.121 offline-first: one silent pass downloads every
+        // published pack and refreshes the ones we updated
+        // server-side; the list itself paints from the device and
+        // keeps working with no connection at all.
         withContext(Dispatchers.IO) {
-            for (subject in TipsContract.SUBJECTS) {
-                if (!TipsRepository.hasCachedPack(context, subject)) {
-                    TipsRepository.ensurePack(context, subject, null)
-                }
-            }
+            TipsRepository.syncAllPacks(context)
         }
         counts = TipsRepository.cachedCounts(context)
+        downloaded = TipsRepository.downloadedPackCount(context)
     }
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item(key = "tips_intro") {
-            TipsIntroHeader(onOpenMine = onOpenMine)
+            Column {
+                TipsIntroHeader(onOpenMine = onOpenMine)
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    sy.medpro.watani.data.tr(
+                        if (downloaded > 0) {
+                            "زوادتك محمّلة على جهازك ($downloaded مادة) وتعمل دون إنترنت، وتتحدث تلقائياً عند توفر جديد."
+                        } else {
+                            "اتصل بالإنترنت مرة واحدة لتحميل الزوادة على جهازك، وبعدها تعمل دون إنترنت."
+                        }
+                    ),
+                    fontSize = 12.sp,
+                    color = libGoldText(),
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
         items(TipsContract.SUBJECTS, key = { it }) { subject ->
             LibCard(modifier = Modifier.fillMaxWidth(), onClick = { onOpenSubject(subject) }) {
@@ -204,7 +220,13 @@ internal fun TipsSubjectContent(
         ) {
             if (pack == null && settled) {
                 item(key = "tips_empty_subject") {
-                    Text(sy.medpro.watani.data.tr("لا نصائح منشورة في هذه المادة بعد — كن أول من يضيف زوادة لزملائه."),
+                    Text(sy.medpro.watani.data.tr(
+                        if (WorkerActivationApi.isOnline(context)) {
+                            "لا نصائح منشورة في هذه المادة بعد — كن أول من يضيف زوادة لزملائه."
+                        } else {
+                            "هذه المادة لم تُحمَّل على جهازك بعد — اتصل بالإنترنت مرة واحدة وستبقى عندك دون إنترنت."
+                        }
+                    ),
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 8.dp)
