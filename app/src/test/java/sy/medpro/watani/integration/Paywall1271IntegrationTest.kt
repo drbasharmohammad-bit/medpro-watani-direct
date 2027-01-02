@@ -164,9 +164,10 @@ class Paywall1271IntegrationTest {
         composeRule.waitUntil(timeoutMillis = WAIT_MS) {
             // 1.2.116: الحوار يجلب السعر الحي من البوابة ويستبدل
             // المحفوظ به؛ على CI بشبكة حية يظهر سعر اليوم
-            // (2,500) لا تجهيزة الاختبار (1,999/18). أيّهما ظهر
-            // يثبت أن بطاقة السعر تعرض السعر المتعلَّم.
-            val priceShown = listOf("1,999", "2,500").any { price ->
+            // (2,000 منذ 2027-01-02، وقبله 2,500) لا تجهيزة
+            // الاختبار (1,999/18). أيّها ظهر يثبت أن بطاقة السعر
+            // تعرض السعر المتعلَّم.
+            val priceShown = listOf("1,999", "2,000", "2,500").any { price ->
                 try {
                     composeRule.onNodeWithText(price, substring = true)
                         .assertExists()
