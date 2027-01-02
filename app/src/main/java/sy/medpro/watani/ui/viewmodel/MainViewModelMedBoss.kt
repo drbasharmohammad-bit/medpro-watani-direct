@@ -1,6 +1,8 @@
-@file:Suppress("MagicNumber", "ReturnCount", "TooGenericExceptionCaught")
-@file:Suppress("SwallowedException", "LongMethod", "CyclomaticComplexMethod")
-@file:Suppress("UncheckedCast") // 1.2.110
+@file:Suppress(
+    "MagicNumber", "ReturnCount", "TooGenericExceptionCaught",
+    "SwallowedException", "LongMethod", "CyclomaticComplexMethod",
+    "UncheckedCast"
+)
 package sy.medpro.watani.ui.viewmodel
 
 import androidx.lifecycle.viewModelScope
