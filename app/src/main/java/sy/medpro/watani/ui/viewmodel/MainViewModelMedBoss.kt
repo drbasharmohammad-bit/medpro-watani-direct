@@ -71,7 +71,7 @@ private fun MainViewModel.medBossStamp(path: String): String {
     return if (file.exists()) "${file.length()}:${file.lastModified()}" else ""
 }
 
-private fun MainViewModel.medBossLocalExists(path: String): Boolean {
+internal fun MainViewModel.medBossLocalExists(path: String): Boolean {
     val file = repository.getSectionFile(path)
     return file.exists() && file.length() > 0L
 }
