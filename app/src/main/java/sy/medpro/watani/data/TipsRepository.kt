@@ -203,24 +203,27 @@ object TipsRepository {
             var current = 0
             var failed = 0
             for (subject in TipsContract.SUBJECTS) {
-                val entry = manifest.files?.get(TipsContract.packPath(subject)) ?: continue
-                published++
-                val action = packSyncAction(
-                    hasFile = hasCachedPack(context, subject),
-                    storedHash = storedPackHash(context, subject),
-                    entry = entry
-                )
-                if (action == TipsPackSyncAction.CURRENT) {
-                    current++
-                    continue
-                }
-                ensurePack(context, subject, entry)
-                val landed = hasCachedPack(context, subject) &&
-                    entry.hash?.trim()?.equals(storedPackHash(context, subject)?.trim(), ignoreCase = true) == true
-                when {
-                    !landed -> failed++
-                    action == TipsPackSyncAction.DOWNLOAD -> downloaded++
-                    else -> updated++
+                val entry = manifest.files?.get(TipsContract.packPath(subject))
+                if (entry != null) {
+                    published++
+                    val action = packSyncAction(
+                        hasFile = hasCachedPack(context, subject),
+                        storedHash = storedPackHash(context, subject),
+                        entry = entry
+                    )
+                    if (action == TipsPackSyncAction.CURRENT) {
+                        current++
+                    } else {
+                        ensurePack(context, subject, entry)
+                        val landed = hasCachedPack(context, subject) &&
+                            entry.hash?.trim()
+                                ?.equals(storedPackHash(context, subject)?.trim(), ignoreCase = true) == true
+                        when {
+                            !landed -> failed++
+                            action == TipsPackSyncAction.DOWNLOAD -> downloaded++
+                            else -> updated++
+                        }
+                    }
                 }
             }
             // Record the pass only when nothing failed, so a partial
